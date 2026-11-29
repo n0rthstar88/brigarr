@@ -8,7 +8,7 @@ export function Tile(props: { tone: 'ok' | 'wa' | 'bad'; label: string }) {
   return <span className={`hm-tile ${props.tone}`} role="img" aria-label={props.label}>{mark}</span>;
 }
 
-/** The change list in plain words; same confirm / apply / poll behaviour as ChangeList. */
+/** The change list in plain words; same confirm / apply / poll behavior as ChangeList. */
 export function SimpleChangeList(props: ChangeListProps) {
   const { plan } = props;
   const { confirming, setConfirming, busy, run, problem, offline, n, runId, apply, previewAgain, held, progress, heldNotice, applied } = useApplyFlow(props);

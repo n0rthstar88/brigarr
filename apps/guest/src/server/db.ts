@@ -43,7 +43,7 @@ export function openGuestDb(file: string): GuestDb {
       PRIMARY KEY (kind, tmdb_id)
     );
   `);
-  // Phase 8c: each guest's own colour theme (null = the admin's default). Older databases get the column here.
+  // Phase 8c: each guest's own color theme (null = the admin's default). Older databases get the column here.
   const cols = (db.prepare('PRAGMA table_info(guests)').all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes('theme')) db.exec('ALTER TABLE guests ADD COLUMN theme TEXT');
   return db;

@@ -56,7 +56,7 @@ const DEFAULT_KEY_FILE = '/run/brigarr-key/store.key';
 
 /**
  * Setup wizard: settings from the store (env imported once), or, with no store key set up at all, the environment
- * only (0.15 behaviour). A key file that is configured but missing or wrong locks Brigarr: it never re-creates the store.
+ * only (0.15 behavior). A key file that is configured but missing or wrong locks Brigarr: it never re-creates the store.
  */
 type Boot =
   | { config: Config; db: ReturnType<typeof openDb>; store: Store | null }

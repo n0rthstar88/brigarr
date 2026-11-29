@@ -4,7 +4,7 @@ import { getLook, saveLook } from '../../api';
 
 /**
  * Phase 8c: the admin's default theme. Picking one previews it at once; Save keeps it. The guest site uses it for anyone
- * who hasn't picked their own (guests choose on their Account page). Themes only change colours.
+ * who hasn't picked their own (guests choose on their Account page). Themes only change colors.
  */
 export function LookTab() {
   const [saved, setSaved] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function LookTab() {
   return (
     <div className="hm-panel">
       <h3>Look</h3>
-      <p className="hm-muted">Pick a colour theme for the admin. It is also the guest site's default; each guest can pick their own on their Account page.</p>
+      <p className="hm-muted">Pick a color theme for the admin. It is also the guest site's default; each guest can pick their own on their Account page.</p>
       {saved === null && !msg ? <p className="hm-muted">Loading…</p> : null}
       {picked !== null ? (
         <>

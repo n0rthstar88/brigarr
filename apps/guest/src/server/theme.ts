@@ -1,7 +1,7 @@
 import { DEFAULT_THEME, isThemeId } from '@brigarr/ui/src/themes';
 import type { GuestDb } from './db';
 
-/** Phase 8c: each guest's colour theme, kept on their guest row so it follows them to every device. */
+/** Phase 8c: each guest's color theme, kept on their guest row so it follows them to every device. */
 export interface ThemeStore {
   /** The guest's own theme, else the admin's default (`mine` says which). Signed out = the default. */
   get(guestId: number | null): Promise<{ theme: string; mine: boolean }>;

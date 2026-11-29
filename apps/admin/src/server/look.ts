@@ -1,7 +1,7 @@
 import { DEFAULT_THEME, isThemeId } from '@brigarr/ui/src/themes';
 import type { Database } from './db';
 
-/** Phase 8c: the admin's default colour theme (admin panel, and the guest site for anyone who hasn't picked one). */
+/** Phase 8c: the admin's default color theme (admin panel, and the guest site for anyone who hasn't picked one). */
 export interface Look {
   get(): { defaultTheme: string };
   /** Refuses an id that isn't in Brigarr's fixed list. */

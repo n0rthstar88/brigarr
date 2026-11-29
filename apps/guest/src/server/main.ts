@@ -20,7 +20,7 @@ import { createNotifier } from './notify';
 
 async function main() {
   const boot = guestBootstrap(process.env);
-  // Review I4: while the admin is still starting, the guest's own complete environment keeps it running (0.15 behaviour).
+  // Review I4: while the admin is still starting, the guest's own complete environment keeps it running (0.15 behavior).
   const usable = (env: NodeJS.ProcessEnv) => { try { loadGuestConfig(env); return true; } catch { return false; } };
   const settingsEnv = () => loadGuestSettings(process.env, boot ? createAdminApi(boot) : null, { usable });
   const loaded = await settingsEnv();

@@ -44,7 +44,7 @@ export interface EmailSettings { address: string | null; onReady: boolean; onDec
 export const getEmail = () => call<EmailSettings>('/api/email');
 export const saveEmail = (s: EmailSettings) => call<EmailSettings>('/api/email', { method: 'PUT', headers: { 'X-Brigarr': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
 export const testEmail = () => action<{ ok: true }>('/api/email/test');
-// Phase 8c: colour theme (the guest's own, else the site default)
+// Phase 8c: color theme (the guest's own, else the site default)
 export interface ThemeChoice { theme: string; mine: boolean }
 export const getTheme = () => call<ThemeChoice>('/api/theme');
 export const saveTheme = (theme: string | null) => call<ThemeChoice>('/api/me/theme', { method: 'PUT', headers: { 'X-Brigarr': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ theme }) });

@@ -27,9 +27,9 @@ export function settingsFingerprint(remote: Record<string, string>): string {
 }
 
 /**
- * What the guest starts with. 404 from the admin = an env-only admin (0.15 behaviour): our own environment. The admin
+ * What the guest starts with. 404 from the admin = an env-only admin (0.15 behavior): our own environment. The admin
  * saying "not ready" → 'not-ready' (the "being set up" page). Review I4: the admin not answering (still starting, being
- * recreated) → a few tries with a growing wait, then our own environment when it is complete (0.15 behaviour), watching
+ * recreated) → a few tries with a growing wait, then our own environment when it is complete (0.15 behavior), watching
  * for the admin to answer; 'not-ready' only when it isn't. `watch` says why to restart, or null when unchanged.
  */
 export async function loadGuestSettings(env: NodeJS.ProcessEnv, admin: { guestSettings(): Promise<{ ready: boolean; env: Record<string, string> }> } | null,

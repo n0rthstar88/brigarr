@@ -34,7 +34,7 @@ export interface GuestServerDeps {
   /** 6b; absent when the admin's internal API isn't configured. */
   requests?: Pick<GuestRequests, 'create' | 'mine' | 'approvals' | 'decide'>;
   notifier?: Pick<Notifier, 'settings' | 'saveSettings' | 'sendTest'>;
-  /** Phase 8c: the colour theme (the guest's own, else the admin's default). */
+  /** Phase 8c: the color theme (the guest's own, else the admin's default). */
   theme?: ThemeStore;
   /** Signs image URLs (the catalog uses the same key). */
   imageKey: Buffer;
@@ -45,7 +45,7 @@ export interface GuestServerDeps {
 const Id = z.coerce.number().int().min(1).max(1e9);
 const EmailBody = z.object({ address: z.string().trim().max(200).nullable(), onReady: z.boolean(), onDeclined: z.boolean() });
 const Decide = z.object({ approve: z.boolean(), reason: z.string().trim().max(200).optional() }).refine((b) => b.approve || !!b.reason, { message: 'reason' });
-// A theme is only ever an id from Brigarr's fixed list: never free-form colours or CSS (the guest site is public).
+// A theme is only ever an id from Brigarr's fixed list: never free-form colors or CSS (the guest site is public).
 const ThemeBody = z.object({ theme: z.string().max(40).refine(isThemeId).nullable() }).strict();
 const ImageQuery = z.object({ k: z.enum(['movie', 'show', 'person']), id: Id, s: z.string().max(64) });
 

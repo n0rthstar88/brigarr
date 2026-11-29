@@ -40,8 +40,8 @@ function EmailPanel() {
   );
 }
 /**
- * Phase 8c: each guest picks their own colour theme; it follows them to every device. Its own tile beside the account
- * panel (below it on a phone). Each swatch wears its theme through data-theme, so the colours show before picking.
+ * Phase 8c: each guest picks their own color theme; it follows them to every device. Its own tile beside the account
+ * panel (below it on a phone). Each swatch wears its theme through data-theme, so the colors show before picking.
  */
 function ThemeTile() {
   const [t, setT] = useState<ThemeChoice | null>(null);
@@ -62,8 +62,8 @@ function ThemeTile() {
   return (
     <aside className="hm-panel g-side-tile" aria-label="Theme">
       <h2>Theme</h2>
-      <p className="hm-muted">Colours for this site, on every device you sign in on.</p>
-      <div className="g-theme-list" role="radiogroup" aria-label="Colours">
+      <p className="hm-muted">Colors for this site, on every device you sign in on.</p>
+      <div className="g-theme-list" role="radiogroup" aria-label="Colors">
         <label className={`hm-theme${current === null ? ' on' : ''}`}>
           <input type="radio" name="guest-theme" checked={current === null} onChange={() => void choose(null)} aria-label="Site default" />
           <span>Site default</span>

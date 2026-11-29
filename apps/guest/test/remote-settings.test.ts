@@ -42,7 +42,7 @@ describe('loadGuestSettings', () => {
     expect(await loadGuestSettings({}, remote(new Error('down')), { tries: 2, sleep: async () => {}, usable: () => false })).toBe('not-ready');
   });
 
-  it('review I4: the admin still starting → retries, then the guest’s own settings if they work (0.15 behaviour)', async () => {
+  it('review I4: the admin still starting → retries, then the guest’s own settings if they work (0.15 behavior)', async () => {
     let calls = 0;
     const down = { guestSettings: async () => { calls++; throw new Error('ECONNREFUSED'); } };
     const waits: number[] = [];

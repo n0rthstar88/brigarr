@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-5b8cff"></a>
-  <img alt="Version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-7c6cf6">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b8cff"></a>
+  <img alt="Version 0.16.2" src="https://img.shields.io/badge/version-0.16.2-7c6cf6">
   <img alt="Usenet" src="https://img.shields.io/badge/downloads-Usenet-26307a">
   <img alt="Docker Compose" src="https://img.shields.io/badge/runs%20on-Docker%20Compose-1d2459">
 </p>
@@ -30,7 +30,7 @@ app up, and only then makes it.
 - **Problems**: a nightly check finds duplicates, titles in the wrong place, missing files and Jellyfin mix-ups, with a
   fix you can preview.
 - **Settings in one place**: indexers (through Prowlarr), Usenet providers (in SABnzbd), quality rules (TRaSH-based),
-  Discord alerts with buttons, 17 colour themes, an update center.
+  Discord alerts with buttons, 17 color themes, an update center.
 
 **For your guests (the guest site)**
 - Sign in with their **Jellyfin** account; browse what's popular, search everything, see cast and trailers.
@@ -46,7 +46,7 @@ app up, and only then makes it.
 | *Admin: the library, sorted into sections* | *Guest site: what's popular, from TMDB* |
 | <img src="docs/media/guest-title.webp" alt="A title page with Request"> | <img src="docs/media/admin-requests.webp" alt="Requests waiting for approval"> |
 | *Guest site: a title page, one press to request* | *Admin: requests waiting for you* |
-| <img src="docs/media/admin-themes.webp" alt="17 colour themes"> | <img src="docs/media/guest-home-day.webp" alt="Guest site in the Day theme"> |
+| <img src="docs/media/admin-themes.webp" alt="17 color themes"> | <img src="docs/media/guest-home-day.webp" alt="Guest site in the Day theme"> |
 | *17 themes; each guest can pick their own* | *Brigarr Day* |
 
 <p align="center">
@@ -112,15 +112,15 @@ npm run test:install   # installer tests
 
 ## Contributing
 
-Issues and pull requests are welcome. Contributions need the [Contributor Licence Agreement](CLA.md) — see
+Issues and pull requests are welcome. Contributions need the [Contributor License Agreement](CLA.md) — see
 [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: please see [SECURITY.md](SECURITY.md) instead of an issue.
 
-## Licence
+## License
 
 Brigarr is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a changed version for
 other people over a network, you must offer them its source.
 
-A **commercial licence** (without the AGPL's obligations) is available on request: james@hufflabs.dev.
+A **commercial license** (without the AGPL's obligations) is available on request: james@hufflabs.dev.
 
 ## Credits
 

@@ -7,7 +7,7 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 const CSS = read('../src/theme.css');
 const GUEST_CSS = read('../../../apps/guest/src/web/guest.css');
 
-/** [text, background]: every place text sits on a theme colour. */
+/** [text, background]: every place text sits on a theme color. */
 const PAIRS: [ThemeVar, ThemeVar][] = [
   ...(['bg', 's1', 's2', 's3', 'panel-a', 'panel-b', 'pill-a', 'pill-b', 'side-a', 'side-b', 'page-a', 'page-b'] as const).map((b) => ['tx', b] as [ThemeVar, ThemeVar]),
   ...(['bg', 's1', 's2', 's3', 'panel-a', 'panel-b'] as const).flatMap((b) => [['mut', b], ['dim', b]] as [ThemeVar, ThemeVar][]),
@@ -39,7 +39,7 @@ describe('themes', () => {
     expect(fails).toEqual([]);
   });
 
-  it('brigarr-night equals today’s colours', () => {
+  it('brigarr-night equals today’s colors', () => {
     expect(THEMES[0]!.vars).toEqual({
       bg: '#07090e', s1: '#0d1118', s2: '#131925', s3: '#1b2331', line: '#1f2836', tx: '#e8ecf3', mut: '#a0a9ba', dim: '#97a1b4',
       ac: '#7c6cf6', ac2: '#5b8cff', ok: '#34d399', wa: '#fbbf24', bad: '#f87171',
@@ -56,12 +56,12 @@ describe('themes', () => {
     expect(CSS.slice(start, end + THEMES_END.length)).toBe(themeCss());
   });
 
-  it('theme.css and guest.css have no hard-coded colours outside theme blocks', () => {
+  it('theme.css and guest.css have no hard-coded colors outside theme blocks', () => {
     const outside = CSS.slice(0, CSS.indexOf(THEMES_START)) + CSS.slice(CSS.indexOf(THEMES_END) + THEMES_END.length);
-    const colour = /#[0-9a-f]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d|\b(white|black)\b(?!-)/gi;
+    const color = /#[0-9a-f]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d|\b(white|black)\b(?!-)/gi;
     const code = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(code(outside).match(colour)).toBeNull();
-    expect(code(GUEST_CSS).match(colour)).toBeNull();
+    expect(code(outside).match(color)).toBeNull();
+    expect(code(GUEST_CSS).match(color)).toBeNull();
   });
 
   it('isThemeId accepts only listed ids', () => {

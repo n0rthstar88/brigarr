@@ -24,11 +24,11 @@ JOB = 'Show.S01E02.1080p-GRP'
 
 
 class Server:
-    """HTTPS server; `behaviour(handler, body)` answers each request. Every request that arrives is recorded."""
+    """HTTPS server; `behavior(handler, body)` answers each request. Every request that arrives is recorded."""
 
     def __init__(self, certfile, keyfile):
         self.requests = []
-        self.behaviour = lambda h, body: h.answer(200, {'decision': 'pass'})
+        self.behavior = lambda h, body: h.answer(200, {'decision': 'pass'})
         server = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -47,7 +47,7 @@ class Server:
                 body = self.rfile.read(int(self.headers.get('Content-Length', '0')))
                 server.requests.append({'path': self.path, 'headers': dict(self.headers), 'body': json.loads(body)})
                 try:
-                    server.behaviour(self, json.loads(body))
+                    server.behavior(self, json.loads(body))
                 except (BrokenPipeError, ConnectionResetError):
                     pass
 
@@ -102,7 +102,7 @@ class HookScriptTest(unittest.TestCase):
             f.write(TOKEN + '\n')
         self.held = os.path.join(self.sab, 'held', NZO, JOB)
         self.server.requests.clear()
-        self.server.behaviour = lambda h, body: h.answer(200, {'decision': 'pass'})
+        self.server.behavior = lambda h, body: h.answer(200, {'decision': 'pass'})
 
     def tearDown(self):
         for d, _, _ in os.walk(self.tmp):
@@ -172,7 +172,7 @@ class HookScriptTest(unittest.TestCase):
             os.makedirs(os.path.dirname(self.held))
             os.rename(self.job, self.held)
             h.answer(200, {'decision': 'held', 'reason': 'subbed', 'heldPath': self.held})
-        self.server.behaviour = brigarr_holds
+        self.server.behavior = brigarr_holds
         p = self.run_hook()
         self.assertFalse(os.path.exists(self.job))
         self.assertTrue(os.path.isfile(os.path.join(self.held, 'Show.S01E02.mkv')))
@@ -182,7 +182,7 @@ class HookScriptTest(unittest.TestCase):
         self.assertIn('subbed', p.stdout)
 
     def test_held_answer_with_the_folder_still_there_holds_itself(self):
-        self.server.behaviour = lambda h, body: h.answer(200, {'decision': 'held', 'reason': 'subbed'})
+        self.server.behavior = lambda h, body: h.answer(200, {'decision': 'held', 'reason': 'subbed'})
         self.run_hook()
         self.assert_held_itself('still')
 
@@ -200,22 +200,22 @@ class HookScriptTest(unittest.TestCase):
         self.assertEqual(self.server.requests, [])
 
     def test_holds_itself_on_a_400(self):
-        self.server.behaviour = lambda h, body: h.answer(400, {'error': 'bad request'})
+        self.server.behavior = lambda h, body: h.answer(400, {'error': 'bad request'})
         self.run_hook()
         self.assert_held_itself('400')
 
     def test_holds_itself_on_a_500(self):
-        self.server.behaviour = lambda h, body: h.answer(500, {'error': 'internal error'})
+        self.server.behavior = lambda h, body: h.answer(500, {'error': 'internal error'})
         self.run_hook()
         self.assert_held_itself('500')
 
     def test_holds_itself_on_bad_json(self):
-        self.server.behaviour = lambda h, body: h.answer(200, b'<html>not json')
+        self.server.behavior = lambda h, body: h.answer(200, b'<html>not json')
         self.run_hook()
         self.assert_held_itself('answer')
 
     def test_holds_itself_on_an_unknown_decision(self):
-        self.server.behaviour = lambda h, body: h.answer(200, {'decision': 'maybe'})
+        self.server.behavior = lambda h, body: h.answer(200, {'decision': 'maybe'})
         self.run_hook()
         self.assert_held_itself('answer')
 
@@ -223,7 +223,7 @@ class HookScriptTest(unittest.TestCase):
         def slow(h, body):
             time.sleep(3)
             h.answer(200, {'decision': 'pass'})
-        self.server.behaviour = slow
+        self.server.behavior = slow
         started = time.monotonic()
         self.run_hook(timeout='1')
         self.assertLess(time.monotonic() - started, 3)
@@ -305,7 +305,7 @@ class HookScriptTest(unittest.TestCase):
         single = os.path.join(self.sab, 'complete', 'shows', 'Show.S01E03.mkv')
         with open(single, 'w') as f:
             f.write('x')
-        self.server.behaviour = lambda h, body: h.answer(200, {'decision': 'held', 'reason': 'subbed'})
+        self.server.behavior = lambda h, body: h.answer(200, {'decision': 'held', 'reason': 'subbed'})
         self.run_hook(job=single)
         self.assertTrue(os.path.isfile(os.path.join(self.sab, 'held', NZO, 'Show.S01E03.mkv')))
 

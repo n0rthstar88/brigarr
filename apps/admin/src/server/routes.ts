@@ -66,7 +66,7 @@ export interface ServerDeps {
   hook?: Pick<HookService, 'handle'>;
   /** Held copies; its routes answer 503 without it. */
   held?: HeldService;
-  /** Phase 8c: the admin's default colour theme. */
+  /** Phase 8c: the admin's default color theme. */
   look?: Look;
   /** Setup wizard (full mode: steps 3–10 and editing later). */
   wizard?: Wizard;

@@ -1,7 +1,7 @@
 /**
- * Phase 8c: colour themes. Themes only change colours. This file is the source: `scripts/write-themes.mjs` writes the
+ * Phase 8c: color themes. Themes only change colors. This file is the source: `scripts/write-themes.mjs` writes the
  * `[data-theme]` blocks into theme.css, and a test keeps the two equal. A theme is picked by id from this fixed list, never
- * free-form colours (the guest site is public).
+ * free-form colors (the guest site is public).
  */
 
 export const THEME_VARS = [
@@ -25,7 +25,7 @@ export interface Theme { id: string; name: string; dark: boolean; vars: Record<T
 
 function hex(h: string): [number, number, number] {
   const m = /^#([0-9a-f]{6})$/i.exec(h);
-  if (!m) throw new Error(`not a #rrggbb colour: ${h}`);
+  if (!m) throw new Error(`not a #rrggbb color: ${h}`);
   const n = parseInt(m[1]!, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
@@ -41,7 +41,7 @@ export function mix(a: string, b: string, t: number): string {
   return `#${x.map((v, i) => Math.round(v + (y[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** WCAG 2 contrast ratio of two #rrggbb colours. */
+/** WCAG 2 contrast ratio of two #rrggbb colors. */
 export function contrast(a: string, b: string): number {
   const lum = (h: string) => {
     const [r, g, bl] = hex(h).map((v) => {
@@ -147,7 +147,7 @@ export function isThemeId(x: unknown): x is ThemeId {
   return typeof x === 'string' && THEMES.some((t) => t.id === x);
 }
 
-/** Colours that stay the same in every theme: text over poster images (always dark behind it). */
+/** Colors that stay the same in every theme: text over poster images (always dark behind it). */
 export const FIXED_VARS: Record<string, string> = {
   'poster-tx': '#e8ecf3', 'poster-sub': '#cbd2dd', 'poster-shade-rgb': '0,0,0', 'poster-badge-rgb': '10,12,18',
 };
@@ -161,7 +161,7 @@ function block(sel: string, t: Theme): string {
   return `${sel} {\n  ${decl.join(' ')}\n  ${rgb.join(' ')}\n  color-scheme: ${t.dark ? 'dark' : 'light'};\n}`;
 }
 
-/** The generated part of theme.css: the default on :root, then one block per theme, then the fixed colours. */
+/** The generated part of theme.css: the default on :root, then one block per theme, then the fixed colors. */
 export function themeCss(): string {
   const [first, ...rest] = THEMES;
   const fixed = Object.entries(FIXED_VARS).map(([k, v]) => `--${k}: ${v};`).join(' ');
