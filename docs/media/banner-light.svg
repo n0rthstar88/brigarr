@@ -6,7 +6,7 @@
 .glow{transform-origin:1003px 160px;animation:sh 4s ease-in-out infinite} @keyframes sh{50%{opacity:.45;transform:scaleX(1.25)}}
 .w1{animation:dr 14s linear infinite} .w2{animation:dr 9s linear infinite reverse} .w3{animation:dr 20s linear infinite}
 @keyframes dr{to{transform:translateX(-600px)}}
-.logo{transform-origin:368px 160px;animation:bob 5s ease-in-out infinite} @keyframes bob{50%{transform:translateY(-6px) rotate(-2.5deg)}}
+.logo{transform-box:fill-box;transform-origin:50% 100%;animation:bob 5s ease-in-out infinite} @keyframes bob{50%{transform:translateY(-6px) rotate(-2.5deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <defs>
@@ -26,8 +26,8 @@
 <rect class="glow" x="970" y="85" width="66" height="150" fill="url(#gl)" filter="url(#blur)"/>
 <g opacity=".6"><use class="w3" href="#wa" y="138" fill="#4b57b8"/></g>
 <g opacity=".55"><use class="w1" href="#wa" y="160" fill="#5b8cff"/></g>
-<g opacity=".4"><use class="w2" href="#wb" y="182" fill="#7c6cf6"/></g>
-<g class="logo" filter="url(#sh)" transform="translate(324 86)"><rect width="88" height="88" rx="22" fill="url(#lg)"/><path d="M45 16.5 L45 55 L22 55 Z" fill="#fff"/><path d="M49.5 25 L49.5 55 L64.5 55 Z" fill="#fff" opacity=".75"/><path d="M16.5 62 Q44 77 71.5 62" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>
-<text x="436" y="142" font-family="-apple-system,'Segoe UI',Inter,system-ui,sans-serif" font-size="62" font-weight="800" letter-spacing="-1.2" fill="#fff" style="text-shadow:0 4px 18px rgba(30,20,90,.55)">Brigarr</text>
-<text x="439" y="172" font-family="-apple-system,'Segoe UI',Inter,system-ui,sans-serif" font-size="18" fill="#eef0ff">Your whole media stack, one friendly app.</text>
+<g transform="translate(300 118)" filter="url(#sh)"><g class="logo"><rect width="88" height="88" rx="22" fill="url(#lg)"/><path d="M45 16.5 L45 55 L22 55 Z" fill="#fff"/><path d="M49.5 25 L49.5 55 L64.5 55 Z" fill="#fff" opacity=".75"/><path d="M16.5 62 Q44 77 71.5 62" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round"/></g></g>
+<g opacity=".4"><use class="w2" href="#wb" y="188" fill="#7c6cf6"/></g>
+<text x="412" y="160" font-family="-apple-system,'Segoe UI',Inter,system-ui,sans-serif" font-size="62" font-weight="800" letter-spacing="-1.2" fill="#fff" style="text-shadow:0 4px 18px rgba(30,20,90,.55)">Brigarr</text>
+<text x="415" y="190" font-family="-apple-system,'Segoe UI',Inter,system-ui,sans-serif" font-size="18" fill="#eef0ff">Your whole media stack, one friendly app.</text>
 </svg>
