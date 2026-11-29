@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1,
+    "title": "Spirited Away",
+    "sortTitle": "spirited away",
+    "year": 2001,
+    "tmdbId": 129,
+    "path": "/data/Media-Server/Anime/Spirited Away (2001)",
+    "rootFolderPath": "/data/Media-Server/Anime",
+    "certification": "PG",
+    "genres": [
+      "Animation",
+      "Family",
+      "Fantasy"
+    ],
+    "originalLanguage": {
+      "id": 8,
+      "name": "Japanese"
+    },
+    "sizeOnDisk": 9000000000,
+    "hasFile": true,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/p.jpg"
+      }
+    ],
+    "keywords": [
+      "anime",
+      "witch",
+      "bathhouse"
+    ],
+    "runtime": 125,
+    "movieFile": {
+      "id": 501,
+      "languages": [
+        {
+          "id": 8,
+          "name": "Japanese"
+        },
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "title": "Kiki's Delivery Service",
+    "sortTitle": "kikis delivery service",
+    "year": 1989,
+    "tmdbId": 16859,
+    "path": "/data3/Media-Server/Kids/Movies/Kiki's Delivery Service (1989)",
+    "rootFolderPath": "/data3/Media-Server/Kids/Movies/",
+    "certification": "G",
+    "genres": [
+      "Animation",
+      "Family"
+    ],
+    "originalLanguage": {
+      "id": 8,
+      "name": "Japanese"
+    },
+    "sizeOnDisk": 7000000000,
+    "hasFile": true,
+    "images": [
+      {
+        "coverType": "poster"
+      }
+    ],
+    "keywords": [
+      "witch"
+    ],
+    "runtime": 103,
+    "movieFile": {
+      "id": 502,
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        },
+        {
+          "id": 0,
+          "name": "Unknown"
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "title": "Akira",
+    "sortTitle": "akira",
+    "year": 1988,
+    "tmdbId": 149,
+    "path": "/data/Media-Server/Movies/Movies/Akira (1988)",
+    "rootFolderPath": "/data/Media-Server/Movies/Movies",
+    "certification": "R",
+    "genres": [
+      "Animation",
+      "Science Fiction"
+    ],
+    "originalLanguage": {
+      "id": 8,
+      "name": "Japanese"
+    },
+    "sizeOnDisk": 8700000000,
+    "hasFile": true,
+    "images": [
+      {
+        "coverType": "poster"
+      }
+    ],
+    "keywords": [],
+    "runtime": 124,
+    "movieFile": {
+      "id": 503,
+      "languages": [
+        {
+          "id": 0,
+          "name": "Unknown"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "title": "Future Movie",
+    "year": 2027,
+    "tmdbId": 0,
+    "path": "/data3/Media-Server/Movies/Movies/Future Movie (2027)",
+    "rootFolderPath": "/data3/Media-Server/Movies/Movies",
+    "genres": [],
+    "hasFile": false,
+    "images": []
+  }
+]

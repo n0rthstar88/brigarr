@@ -1,0 +1,347 @@
+{
+ "page": 1,
+ "pageSize": 3,
+ "sortKey": "date",
+ "sortDirection": "descending",
+ "totalRecords": 826,
+ "records": [
+  {
+   "movieId": 803,
+   "sourceTitle": "Strawberry.Shortcake.in.Big.Apple.City.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "date": "2026-11-25T09:22:38Z",
+   "protocol": "usenet",
+   "indexer": "brigarr-test",
+   "message": "Manually marked as failed",
+   "movie": {
+    "title": "Strawberry Shortcake in Big Apple City",
+    "originalTitle": "Strawberry Shortcake in Big Apple City",
+    "originalLanguage": {
+     "id": 1,
+     "name": "English"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "strawberry shortcake in big apple city",
+    "status": "released",
+    "overview": "Strawberry Shortcake in Big Apple City chronicles Strawberry Shortcake's trip to Big Apple City, so she can compete in a baking contest at \"the little theater off Times Pear\". Strawberry's journey, however, is in jeopardy due to the constant interference of the Peculiar Purple Pieman of Porcupine Peak, who is her only competition in the bake-off. The Pieman counts on his kohlrabi cookies and a little trickery to beat Strawberry and her famous shortcake.",
+    "digitalRelease": "1981-04-10T00:00:00Z",
+    "releaseDate": "1981-04-10T00:00:00Z",
+    "images": [
+     {
+      "coverType": "poster",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/4boREMoUFPkiqRwyB5gzDcrpBYH.jpg"
+     },
+     {
+      "coverType": "fanart",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/nUkGiemUCTfPfwJeOm2Id6alEuw.jpg"
+     }
+    ],
+    "website": "",
+    "year": 1981,
+    "youTubeTrailerId": "",
+    "studio": "Muller-Rosen Productions",
+    "path": "/data3/Media-Server/Movies/Movies/Strawberry Shortcake in Big Apple City (1981)",
+    "qualityProfileId": 7,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/data3/Media-Server/Movies/Movies/Strawberry Shortcake in Big Apple City (1981)",
+    "runtime": 24,
+    "cleanTitle": "strawberryshortcakeinbigapplecity",
+    "imdbId": "tt0365798",
+    "tmdbId": 164380,
+    "titleSlug": "164380",
+    "genres": [
+     "Animation",
+     "Family",
+     "Fantasy",
+     "TV Movie"
+    ],
+    "keywords": [
+     "short film"
+    ],
+    "tags": [
+     4,
+     8,
+     9,
+     13,
+     15
+    ],
+    "added": "2026-06-24T06:18:36Z",
+    "ratings": {
+     "imdb": {
+      "votes": 96,
+      "value": 7.7,
+      "type": "user"
+     },
+     "tmdb": {
+      "votes": 6,
+      "value": 6.3,
+      "type": "user"
+     },
+     "trakt": {
+      "votes": 7,
+      "value": 7,
+      "type": "user"
+     }
+    },
+    "popularity": 1.095,
+    "lastSearchTime": "2026-06-24T06:18:38Z",
+    "id": 803
+   },
+   "id": 1169
+  },
+  {
+   "movieId": 944,
+   "sourceTitle": "Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "date": "2026-11-25T09:22:25Z",
+   "protocol": "usenet",
+   "indexer": "brigarr-test",
+   "message": "Manually marked as failed",
+   "movie": {
+    "title": "Once Were Warriors: Where Are They Now?",
+    "originalTitle": "Once Were Warriors: Where Are They Now?",
+    "originalLanguage": {
+     "id": 1,
+     "name": "English"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "once were warriors where are they now",
+    "status": "released",
+    "overview": "It's been 20 years snce Once Were Warriors was made. Julian Arahanga aka 'Nig' takes us on a journey to meet the cast and see where they are now.",
+    "inCinemas": "2014-08-18T00:00:00Z",
+    "releaseDate": "2014-11-16T00:00:00Z",
+    "images": [
+     {
+      "coverType": "poster",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/d2sXQMNM5t7reYD90Zkr3xzCYOT.jpg"
+     },
+     {
+      "coverType": "fanart",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/eANgU4rbyd2cdVjMbMLCCeD69oE.jpg"
+     }
+    ],
+    "website": "",
+    "year": 2014,
+    "youTubeTrailerId": "Uzm9lbeS7CI",
+    "studio": "",
+    "path": "/data3/Media-Server/Movies/Movies/Once Were Warriors - Where Are They Now! (2014)",
+    "qualityProfileId": 7,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/data3/Media-Server/Movies/Movies/Once Were Warriors - Where Are They Now! (2014)",
+    "runtime": 52,
+    "cleanTitle": "oncewerewarriorswherearetheynow",
+    "tmdbId": 287421,
+    "titleSlug": "287421",
+    "genres": [
+     "Documentary"
+    ],
+    "keywords": [
+     "cast",
+     "interview",
+     "retrospective"
+    ],
+    "tags": [
+     4,
+     9,
+     15
+    ],
+    "added": "2026-08-01T03:27:13Z",
+    "ratings": {
+     "tmdb": {
+      "votes": 4,
+      "value": 7.1,
+      "type": "user"
+     }
+    },
+    "popularity": 1.0249,
+    "lastSearchTime": "2026-08-01T03:27:16Z",
+    "id": 944
+   },
+   "id": 1168
+  },
+  {
+   "movieId": 91,
+   "sourceTitle": "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "languages": [
+    {
+     "id": 8,
+     "name": "Japanese"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "date": "2026-11-25T09:05:22Z",
+   "protocol": "usenet",
+   "indexer": "brigarr-test",
+   "message": "Exit(1): p2 fail exit 1 ",
+   "movie": {
+    "title": "The Fantastic Adventures of Unico",
+    "originalTitle": "ユニコ",
+    "originalLanguage": {
+     "id": 8,
+     "name": "Japanese"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "fantastic adventures of unico",
+    "status": "released",
+    "overview": "When Unico, a young unicorn, is banished from his family by a pantheon of manipulative gods, his powers of joy and happiness are tested as he explores the lands with his friends Beezle and Katy.",
+    "inCinemas": "1981-03-14T00:00:00Z",
+    "digitalRelease": "1986-01-06T00:00:00Z",
+    "releaseDate": "1986-01-06T00:00:00Z",
+    "images": [
+     {
+      "coverType": "poster",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/fhyLXBFBEXKoidJvSYcajGfWBG1.jpg"
+     },
+     {
+      "coverType": "fanart",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/5IScEm452N2s7pNlxRa1KpHqzuD.jpg"
+     }
+    ],
+    "website": "",
+    "year": 1981,
+    "youTubeTrailerId": "xv1MnP_-18c",
+    "studio": "Sanrio",
+    "path": "/data3/Media-Server/Anime/The Fantastic Adventures of Unico (1981)",
+    "qualityProfileId": 7,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/data3/Media-Server/Anime/The Fantastic Adventures of Unico (1981)",
+    "runtime": 90,
+    "cleanTitle": "thefantasticadventuresunico",
+    "imdbId": "tt0083258",
+    "tmdbId": 38563,
+    "titleSlug": "38563",
+    "genres": [
+     "Animation",
+     "Fantasy",
+     "Family"
+    ],
+    "keywords": [
+     "anime"
+    ],
+    "tags": [
+     1,
+     4,
+     8,
+     9,
+     13,
+     15
+    ],
+    "added": "2026-05-13T01:44:00Z",
+    "ratings": {
+     "imdb": {
+      "votes": 1029,
+      "value": 7.3,
+      "type": "user"
+     },
+     "tmdb": {
+      "votes": 28,
+      "value": 7,
+      "type": "user"
+     },
+     "trakt": {
+      "votes": 32,
+      "value": 6.34375,
+      "type": "user"
+     }
+    },
+    "collection": {
+     "title": "Unico Collection",
+     "tmdbId": 703713
+    },
+    "popularity": 1.9576,
+    "lastSearchTime": "2026-05-13T01:44:06Z",
+    "id": 91
+   },
+   "id": 1167
+  }
+ ]
+}

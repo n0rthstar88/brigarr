@@ -1,0 +1,117 @@
+[
+ {
+  "path": "/data3/SABNZBD/complete/manual/The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+  "relativePath": "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+  "folderName": "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "name": "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "size": 210042402,
+  "movie": {
+   "title": "The Reclaimers",
+   "originalTitle": "The Reclaimers",
+   "originalLanguage": {
+    "id": 1,
+    "name": "English"
+   },
+   "alternateTitles": [],
+   "secondaryYearSourceId": 0,
+   "sortTitle": "reclaimers",
+   "status": "released",
+   "overview": "After her grandparents are killed by invisible creatures, a determined young woman seeks to avenge them with the help of her canine companion - the only one who can see the mysterious invaders.",
+   "inCinemas": "2023-10-14T00:00:00Z",
+   "digitalRelease": "2025-10-10T00:00:00Z",
+   "releaseDate": "2025-10-10T00:00:00Z",
+   "images": [
+    {
+     "coverType": "poster",
+     "remoteUrl": "https://image.tmdb.org/t/p/original/oQOKHn63HESE43xirTNbWUobB7V.jpg"
+    },
+    {
+     "coverType": "fanart",
+     "remoteUrl": "https://image.tmdb.org/t/p/original/pGB6AvopNfGe3BB1PGg81T9UjpP.jpg"
+    }
+   ],
+   "website": "",
+   "year": 2023,
+   "youTubeTrailerId": "MhuHZmHYF-A",
+   "studio": "Heebie-Jeebies Pictures",
+   "path": "/data3/Media-Server/Movies/Movies/The Reclaimers (2023)",
+   "qualityProfileId": 7,
+   "movieFileId": 0,
+   "monitored": true,
+   "minimumAvailability": "released",
+   "isAvailable": true,
+   "folderName": "/data3/Media-Server/Movies/Movies/The Reclaimers (2023)",
+   "runtime": 20,
+   "cleanTitle": "thereclaimers",
+   "imdbId": "tt29382474",
+   "tmdbId": 1201547,
+   "titleSlug": "1201547",
+   "certification": "R",
+   "genres": [
+    "Horror"
+   ],
+   "keywords": [
+    "horror",
+    "short film",
+    "thriller"
+   ],
+   "tags": [
+    4,
+    9,
+    14
+   ],
+   "added": "2026-11-01T04:30:56Z",
+   "ratings": {
+    "imdb": {
+     "votes": 8,
+     "value": 7.6,
+     "type": "user"
+    },
+    "tmdb": {
+     "votes": 0,
+     "value": 0,
+     "type": "user"
+    }
+   },
+   "popularity": 7.0312,
+   "lastSearchTime": "2026-11-01T04:30:59Z",
+   "id": 1256
+  },
+  "releaseGroup": "BRIGTEST",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "qualityWeight": 19,
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "indexerFlags": 0,
+  "rejections": [],
+  "id": 518015971
+ }
+]

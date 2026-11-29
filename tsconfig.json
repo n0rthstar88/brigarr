@@ -1,0 +1,1 @@
+{ "files": [], "references": [{"path": "packages/contracts"}, {"path": "packages/clients"}, {"path": "packages/ui"}, {"path": "apps/admin"}, {"path": "apps/admin/tsconfig.web.json"}, {"path": "apps/helper"}, {"path": "apps/updater"}, {"path": "apps/guest"}, {"path": "apps/guest/tsconfig.web.json"}]}

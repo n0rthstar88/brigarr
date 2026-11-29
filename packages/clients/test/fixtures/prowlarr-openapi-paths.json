@@ -1,0 +1,66 @@
+{
+ "/api/v1/indexer": {
+  "get": {
+   "parameters": []
+  },
+  "post": {
+   "parameters": [
+    "forceSave"
+   ],
+   "requestBody": "IndexerResource"
+  }
+ },
+ "/api/v1/indexer/{id}": {
+  "get": {
+   "parameters": []
+  },
+  "put": {
+   "parameters": [
+    "forceSave"
+   ],
+   "requestBody": "IndexerResource"
+  },
+  "delete": {
+   "parameters": []
+  }
+ },
+ "/api/v1/indexer/schema": {
+  "get": {
+   "parameters": []
+  }
+ },
+ "/api/v1/indexer/test": {
+  "post": {
+   "parameters": [
+    "forceTest"
+   ],
+   "requestBody": "IndexerResource"
+  }
+ },
+ "/api/v1/indexerstatus": {
+  "get": {
+   "parameters": []
+  }
+ },
+ "/api/v1/command": {
+  "post": {
+   "parameters": [],
+   "requestBody": "CommandResource"
+  }
+ },
+ "/api/v1/command/{id}": {
+  "get": {
+   "parameters": []
+  }
+ },
+ "/api/v1/system/backup": {
+  "get": {
+   "parameters": []
+  }
+ },
+ "/api/v1/system/status": {
+  "get": {
+   "parameters": []
+  }
+ }
+}

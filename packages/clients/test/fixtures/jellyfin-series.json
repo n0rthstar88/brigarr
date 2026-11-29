@@ -1,0 +1,4 @@
+{ "Items": [
+  { "Id": "s1", "Name": "The Simpsons", "Type": "Series", "ProviderIds": { "Tvdb": "71663", "Tmdb": "456" } },
+  { "Id": "s2", "Name": "Unknown Show", "Type": "Series", "ProviderIds": {} }
+], "TotalRecordCount": 2 }

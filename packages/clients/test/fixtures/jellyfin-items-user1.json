@@ -1,0 +1,8 @@
+{ "Items": [
+  { "Id": "m1", "Type": "Movie", "ProviderIds": { "Tmdb": "129" }, "UserData": { "Played": true, "PlayCount": 1, "PlaybackPositionTicks": 0, "IsFavorite": false } },
+  { "Id": "m2", "Type": "Movie", "ProviderIds": { "Tmdb": "16859" }, "UserData": { "Played": true, "PlayCount": 2, "PlaybackPositionTicks": 0, "IsFavorite": false } },
+  { "Id": "m3", "Type": "Movie", "ProviderIds": { "Tmdb": "777" }, "UserData": { "Played": true, "PlayCount": 1, "PlaybackPositionTicks": 0, "IsFavorite": false } },
+  { "Id": "e1", "Type": "Episode", "SeriesId": "s1", "ParentIndexNumber": 1, "IndexNumber": 2, "ProviderIds": {}, "UserData": { "Played": false, "PlayCount": 0, "PlaybackPositionTicks": 0, "IsFavorite": true } },
+  { "Id": "e2", "Type": "Episode", "SeriesId": "s1", "ParentIndexNumber": 1, "ProviderIds": {}, "UserData": { "Played": true, "PlayCount": 1, "PlaybackPositionTicks": 0, "IsFavorite": false } },
+  { "Id": "m4", "Type": "Movie", "ProviderIds": { "Tmdb": "9502" }, "UserData": { "Played": false, "PlayCount": 0, "PlaybackPositionTicks": 0, "IsFavorite": false } }
+], "TotalRecordCount": 6 }

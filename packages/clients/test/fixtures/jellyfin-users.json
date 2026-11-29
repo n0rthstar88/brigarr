@@ -1,0 +1,8 @@
+[
+  { "Id": "u-guest1", "Name": "Guest1", "LastActivityDate": "2026-11-20T18:00:00Z",
+    "Policy": { "IsAdministrator": false, "IsDisabled": false, "IsHidden": true, "EnableAllFolders": false, "EnabledFolders": ["f-movies", "dead"] } },
+  { "Id": "u-johnny", "Name": "Robin",
+    "Policy": { "IsAdministrator": true, "IsDisabled": false, "IsHidden": true, "EnableAllFolders": true, "EnabledFolders": [], "MaxParentalRating": 14 } },
+  { "Id": "u-james", "Name": "James", "LastActivityDate": "2026-11-22T09:00:00Z",
+    "Policy": { "IsAdministrator": true, "IsDisabled": false, "IsHidden": true, "EnableAllFolders": true, "EnabledFolders": [] } }
+]

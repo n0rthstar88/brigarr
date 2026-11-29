@@ -1,0 +1,80 @@
+{
+ "history": {
+  "total_size": "890.8 M",
+  "month_size": "890.8 M",
+  "week_size": "890.8 M",
+  "day_size": "890.8 M",
+  "slots": [
+   {
+    "completed": 1795597519,
+    "name": "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "movies",
+    "pp": "D",
+    "script": "p2_fail.py",
+    "report": "",
+    "url": null,
+    "status": "Failed",
+    "nzo_id": "48e4e4f0-5faa-4ebe-a06a-4ad0731f97cc",
+    "storage": "/data3/SABNZBD/complete/movies/The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "path": "/incomplete/The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "Exit(1): p2 fail exit 1 ",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 358.1 MB/s<br/>Age: 9587d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=206.8 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     },
+     {
+      "name": "Script",
+      "actions": [
+       "Exit(1): p2 fail exit 1 "
+      ]
+     }
+    ],
+    "downloaded": 210042402,
+    "completeness": null,
+    "fail_message": "Exit(1): p2 fail exit 1 ",
+    "url_info": "",
+    "bytes": 210042402,
+    "meta": null,
+    "series": null,
+    "md5sum": "eebafcd31d550abbacadef9ec98a9af7",
+    "password": null,
+    "duplicate_key": "the fantastic adventures of unico",
+    "archive": false,
+    "time_added": 1795597518,
+    "size": "200.3 MB",
+    "action_line": "",
+    "loaded": false,
+    "retry": true
+   }
+  ],
+  "ppslots": 0,
+  "noofslots": 1,
+  "last_history_update": 42,
+  "version": "5.1.3"
+ }
+}

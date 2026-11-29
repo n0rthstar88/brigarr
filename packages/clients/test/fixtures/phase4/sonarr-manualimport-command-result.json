@@ -1,0 +1,60 @@
+{
+ "name": "ManualImport",
+ "commandName": "Manual Import",
+ "message": "Manually imported 1 files",
+ "body": {
+  "files": [
+   {
+    "path": "/data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+    "seriesId": 125,
+    "episodeIds": [
+     10929
+    ],
+    "quality": {
+     "quality": {
+      "id": 3,
+      "name": "WEBDL-1080p",
+      "source": "web",
+      "resolution": 1080
+     },
+     "revision": {
+      "version": 1,
+      "real": 0,
+      "isRepack": false
+     }
+    },
+    "languages": [
+     {
+      "id": 1,
+      "name": "English"
+     }
+    ],
+    "releaseGroup": "BRIGTEST",
+    "indexerFlags": 0,
+    "releaseType": "unknown",
+    "downloadId": "7c6c5e78-1a79-41c7-953e-6774e2093537"
+   }
+  ],
+  "sendUpdatesToClient": true,
+  "requiresDiskAccess": true,
+  "importMode": "move",
+  "updateScheduledTask": true,
+  "isExclusive": false,
+  "isLongRunning": false,
+  "name": "ManualImport",
+  "trigger": "manual",
+  "suppressMessages": false
+ },
+ "priority": "high",
+ "status": "completed",
+ "result": "successful",
+ "queued": "2026-11-25T09:20:43Z",
+ "started": "2026-11-25T09:20:43Z",
+ "ended": "2026-11-25T09:20:43Z",
+ "duration": "00:00:00.1401304",
+ "trigger": "manual",
+ "stateChangeTime": "2026-11-25T09:20:43Z",
+ "sendUpdatesToClient": true,
+ "updateScheduledTask": true,
+ "id": 707876
+}

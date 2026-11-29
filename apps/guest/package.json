@@ -1,0 +1,34 @@
+{
+  "name": "@brigarr/guest",
+  "version": "0.16.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@brigarr/clients": "workspace:*",
+    "@brigarr/contracts": "workspace:*",
+    "@brigarr/ui": "workspace:*",
+    "@fastify/secure-session": "8.1.1",
+    "@fastify/static": "8.0.3",
+    "better-sqlite3": "13.0.3",
+    "fastify": "5.1.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/react": "16.1.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "esbuild": "0.21.5",
+    "jsdom": "25.0.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "5.4.11"
+  },
+  "scripts": {
+    "build": "vite build && npm run build:server",
+    "dev": "vite",
+    "build:server": "esbuild src/server/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/main.js --external:fastify --external:@fastify/* --external:zod --external:better-sqlite3"
+  }
+}

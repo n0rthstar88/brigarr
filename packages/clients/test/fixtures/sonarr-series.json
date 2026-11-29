@@ -1,0 +1,124 @@
+[
+  {
+    "id": 12,
+    "title": "Bob's Burgers",
+    "sortTitle": "bobs burgers",
+    "year": 2011,
+    "tvdbId": 194031,
+    "tmdbId": 32726,
+    "path": "/data2/Media-Server/Shows/Shows/Bob's Burgers",
+    "rootFolderPath": "/data2/Media-Server/Shows/Shows/",
+    "certification": "TV-14",
+    "genres": [
+      "Animation",
+      "Comedy"
+    ],
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "seriesType": "standard",
+    "statistics": {
+      "sizeOnDisk": 120000000000,
+      "episodeFileCount": 250,
+      "episodeCount": 260
+    },
+    "images": [
+      {
+        "coverType": "banner",
+        "remoteUrl": "https://artworks.thetvdb.com/b.jpg"
+      },
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://artworks.thetvdb.com/p.jpg"
+      }
+    ],
+    "network": "FOX",
+    "runtime": 22
+  },
+  {
+    "id": 197,
+    "title": "The Ghost in the Shell",
+    "sortTitle": "ghost in shell",
+    "year": 2026,
+    "tvdbId": 450475,
+    "tmdbId": 250000,
+    "path": "/data3/Media-Server/Anime/THE GHOST IN THE SHELL (2026)",
+    "rootFolderPath": "/data3/Media-Server/Anime",
+    "certification": "TV-MA",
+    "genres": [
+      "Animation",
+      "Anime",
+      "Science Fiction"
+    ],
+    "originalLanguage": {
+      "id": 8,
+      "name": "Japanese"
+    },
+    "seriesType": "anime",
+    "statistics": {
+      "sizeOnDisk": 15000000000,
+      "episodeFileCount": 10,
+      "episodeCount": 12
+    },
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://artworks.thetvdb.com/g.jpg"
+      }
+    ],
+    "network": "Fuji TV",
+    "runtime": 24
+  },
+  {
+    "id": 300,
+    "title": "Mystery Show",
+    "year": 0,
+    "tvdbId": 999001,
+    "path": "/data/Media-Server/Shows/Shows/Mystery Show",
+    "rootFolderPath": "/data/Media-Server/Shows/Shows",
+    "certification": "",
+    "genres": [],
+    "seriesType": "standard",
+    "statistics": {
+      "sizeOnDisk": 0,
+      "episodeFileCount": 0,
+      "episodeCount": 8
+    },
+    "images": []
+  },
+  {
+    "id": 41,
+    "title": "SpongeBob SquarePants",
+    "sortTitle": "spongebob squarepants",
+    "year": 1999,
+    "tvdbId": 75886,
+    "tmdbId": 387,
+    "path": "/data/Media-Server/Kids/Shows/SpongeBob SquarePants",
+    "rootFolderPath": "/data/Media-Server/Kids/Shows",
+    "certification": "TV-Y7",
+    "genres": [
+      "Animation",
+      "Children",
+      "Comedy"
+    ],
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "seriesType": "standard",
+    "statistics": {
+      "sizeOnDisk": 300000000000,
+      "episodeFileCount": 290,
+      "episodeCount": 300
+    },
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://artworks.thetvdb.com/s.jpg"
+      }
+    ],
+    "network": "Nickelodeon",
+    "runtime": 11
+  }
+]

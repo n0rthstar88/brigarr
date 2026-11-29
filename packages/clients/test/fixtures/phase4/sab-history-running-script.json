@@ -1,0 +1,80 @@
+{
+ "history": {
+  "total_size": "477.3 M",
+  "month_size": "477.3 M",
+  "week_size": "477.3 M",
+  "day_size": "477.3 M",
+  "slots": [
+   {
+    "completed": 1795597143,
+    "name": "Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "movies",
+    "pp": "D",
+    "script": "p2_sleep_ok.py",
+    "report": "",
+    "url": null,
+    "status": "Running",
+    "nzo_id": "4fb2c1ca-e5bd-40b0-a5a5-b1a1e06aea09",
+    "storage": "",
+    "path": "/incomplete/Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 216.9 MB/s<br/>Age: 1411d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=206.8 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     },
+     {
+      "name": "Script",
+      "actions": [
+       "Running user script p2_sleep_ok.py"
+      ]
+     }
+    ],
+    "downloaded": 210042402,
+    "completeness": null,
+    "fail_message": "",
+    "url_info": "",
+    "bytes": 210042402,
+    "size": "200.3 MB",
+    "meta": null,
+    "series": "",
+    "duplicate_key": null,
+    "md5sum": "",
+    "password": null,
+    "action_line": "Running script: args ['/data3/SABNZBD/complete/movies/Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST', 'Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb', 'Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST', '', 'movies', 'alt.binaries.test', '0', ''] nzo 4fb2c1ca-e5bd-40b0-a5a5-b1a1e06aea09 pp_status 0 complete_dir /data3/SABNZBD/complete/movies/Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST files [\"Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv\"]",
+    "loaded": true,
+    "retry": false,
+    "archive": false,
+    "time_added": 1795597139
+   }
+  ],
+  "ppslots": 1,
+  "noofslots": 1,
+  "last_history_update": 21,
+  "version": "5.1.3"
+ }
+}

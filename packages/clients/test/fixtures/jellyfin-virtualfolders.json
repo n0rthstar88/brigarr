@@ -1,0 +1,4 @@
+[
+  { "Name": "Movies", "ItemId": "f-movies", "CollectionType": "movies" },
+  { "Name": "Shows", "ItemId": "f-shows", "CollectionType": "tvshows" }
+]

@@ -1,0 +1,11 @@
+{
+  "streams": [
+    { "index": 0, "codec_name": "h264", "codec_type": "video", "width": 1920, "height": 1080, "disposition": { "forced": 0 }, "tags": {} },
+    { "index": 1, "codec_name": "aac", "codec_type": "audio", "disposition": { "forced": 0 }, "tags": { "language": "eng", "title": "English 5.1" } },
+    { "index": 2, "codec_name": "aac", "codec_type": "audio", "disposition": { "forced": 0 }, "tags": { "language": "jpn" } },
+    { "index": 3, "codec_name": "aac", "codec_type": "audio", "disposition": { "forced": 0 } },
+    { "index": 4, "codec_name": "subrip", "codec_type": "subtitle", "disposition": { "forced": 1 }, "tags": { "language": "eng", "title": "Forced" } },
+    { "index": 5, "codec_name": "ttf", "codec_type": "attachment", "disposition": { "forced": 0 } }
+  ],
+  "format": { "filename": "x.mkv", "duration": "1421.482000", "size": "1234567" }
+}

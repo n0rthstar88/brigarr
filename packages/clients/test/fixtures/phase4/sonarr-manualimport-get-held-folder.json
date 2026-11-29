@@ -1,0 +1,144 @@
+[
+ {
+  "path": "/data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+  "relativePath": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+  "folderName": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "name": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "size": 46687305,
+  "series": {
+   "title": "Hellsing Ultimate Abridged",
+   "sortTitle": "hellsing ultimate abridged",
+   "status": "ended",
+   "ended": true,
+   "overview": "Hellsing Ultimate Abridged is an abridged version of the Hellsing Ultimate OVA.\r\nMost characters and plots remain relatively unchanged, though some aspects of the original series have been altered.\r\nA new episode is aired every Halloween.",
+   "network": "YouTube",
+   "images": [
+    {
+     "coverType": "banner",
+     "remoteUrl": "https://artworks.thetvdb.com/banners/graphical/266666-g.jpg"
+    },
+    {
+     "coverType": "poster",
+     "remoteUrl": "https://artworks.thetvdb.com/banners/v4/series/266666/posters/65259bd823b21.jpg"
+    },
+    {
+     "coverType": "fanart",
+     "remoteUrl": "https://artworks.thetvdb.com/banners/fanart/original/266666-1.jpg"
+    },
+    {
+     "coverType": "clearlogo",
+     "remoteUrl": "https://artworks.thetvdb.com/banners/v4/series/266666/clearlogo/635b334054bf1.png"
+    }
+   ],
+   "originalLanguage": {
+    "id": 1,
+    "name": "English"
+   },
+   "seasons": [
+    {
+     "seasonNumber": 0,
+     "monitored": false
+    },
+    {
+     "seasonNumber": 1,
+     "monitored": true
+    }
+   ],
+   "year": 2010,
+   "path": "/data3/Media-Server/Shows/Shows/Hellsing Ultimate Abridged",
+   "qualityProfileId": 7,
+   "seasonFolder": true,
+   "monitored": true,
+   "monitorNewItems": "all",
+   "useSceneNumbering": false,
+   "runtime": 18,
+   "tvdbId": 266666,
+   "tvRageId": 29109,
+   "tvMazeId": 0,
+   "tmdbId": 286509,
+   "firstAired": "2010-11-01T00:00:00Z",
+   "lastAired": "2018-12-08T00:00:00Z",
+   "seriesType": "standard",
+   "cleanTitle": "hellsingultimateabridged",
+   "imdbId": "tt1868555",
+   "titleSlug": "hellsing-ultimate-abridged",
+   "certification": "TV-MA",
+   "genres": [
+    "Action",
+    "Animation",
+    "Comedy",
+    "Fantasy",
+    "Horror"
+   ],
+   "tags": [
+    4,
+    9,
+    11
+   ],
+   "added": "2026-06-23T07:59:58Z",
+   "ratings": {
+    "votes": 1778,
+    "value": 8.4
+   },
+   "languageProfileId": 1,
+   "id": 125
+  },
+  "seasonNumber": 1,
+  "episodes": [
+   {
+    "seriesId": 125,
+    "tvdbId": 4703885,
+    "episodeFileId": 0,
+    "seasonNumber": 1,
+    "episodeNumber": 4,
+    "title": "Trigger Warning",
+    "airDate": "2013-11-04",
+    "airDateUtc": "2013-11-04T05:00:00Z",
+    "lastSearchTime": "2026-06-23T08:07:04Z",
+    "runtime": 19,
+    "overview": "Guest Starring:\r\nJessica Calvello as Rip Van Winkle\r\nBrett Weaver as Commander Violet\r\nCherla Borinnos as The Queen",
+    "hasFile": false,
+    "monitored": true,
+    "absoluteEpisodeNumber": 4,
+    "unverifiedSceneNumbering": false,
+    "id": 10929
+   }
+  ],
+  "releaseGroup": "BRIGTEST",
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "web",
+    "resolution": 1080
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "qualityWeight": 13,
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "indexerFlags": 0,
+  "releaseType": "singleEpisode",
+  "rejections": [],
+  "id": 689912416
+ }
+]

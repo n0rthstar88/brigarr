@@ -1,0 +1,36 @@
+# brigarr-updater on the media host (the apps host). Its own compose project, never part of huff-server.
+# Install: see deploy/media-host/README.md. Starts in dry run (UPDATER_DRY_RUN=1).
+name: brigarr-updater
+services:
+  brigarr-updater:
+    image: brigarr-updater:0.11.0
+    restart: unless-stopped
+    ports: ["${UPDATER_BIND:-192.0.2.55}:8794:8794"]
+    environment:
+      UPDATER_TOKEN_FILE: /run/secrets/updater_token
+      UPDATER_TLS_CERT: /tls/cert.pem
+      UPDATER_TLS_KEY: /tls/key.pem
+      UPDATER_SERVICES: jellyfin,sonarr,radarr,prowlarr,sabnzbd,bazarr,aura,metube,jellyseerr
+      UPDATER_PROJECT: huff-server
+      UPDATER_COMPOSE_FILE: /opt/portainer/compose/3/docker-compose.yml
+      UPDATER_CONFIG_ROOT: /opt/docker/
+      UPDATER_DRY_RUN: "${UPDATER_DRY_RUN:-1}"
+      ALLOWED_FROM: "${ALLOWED_FROM:-192.0.2.216}"
+    secrets: [updater_token]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/portainer/compose/3/docker-compose.yml:/opt/portainer/compose/3/docker-compose.yml:ro
+      # Config folders read-write (restore on roll back) at the same paths compose uses.
+      - /opt/docker/jellyfin/config:/opt/docker/jellyfin/config
+      - /opt/docker/sonarr/config:/opt/docker/sonarr/config
+      - /opt/docker/radarr/config:/opt/docker/radarr/config
+      - /opt/docker/prowlarr/config:/opt/docker/prowlarr/config
+      - /opt/docker/sabnzbd/config:/opt/docker/sabnzbd/config
+      - /opt/docker/bazarr/config:/opt/docker/bazarr/config
+      - /opt/docker/aura/config:/opt/docker/aura/config
+      - /opt/docker/metube/config:/opt/docker/metube/config
+      - /opt/docker/jellyseerr/config:/opt/docker/jellyseerr/config
+      - /opt/brigarr-updater/backups:/backups
+      - /opt/brigarr-updater/tls:/tls:ro
+secrets:
+  updater_token: { file: /opt/brigarr-updater/secrets/updater_token }

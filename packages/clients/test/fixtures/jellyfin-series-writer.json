@@ -1,0 +1,6 @@
+{ "Items": [
+  { "Id": "s1", "Type": "Series", "ProviderIds": { "Tvdb": "2010" } },
+  { "Id": "s2", "Type": "Series", "ProviderIds": { "Tvdb": "2011" } },
+  { "Id": "m1", "Type": "Movie", "ProviderIds": { "Tmdb": "1001" } },
+  { "Id": "m9", "Type": "Movie", "ProviderIds": {} }
+], "TotalRecordCount": 4 }

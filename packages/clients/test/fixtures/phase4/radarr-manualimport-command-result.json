@@ -1,0 +1,58 @@
+{
+ "name": "ManualImport",
+ "commandName": "Manual Import",
+ "message": "Manually imported 1 files",
+ "body": {
+  "files": [
+   {
+    "path": "/data3/SABNZBD/held/5f3111dd-666a-40bd-920e-91682a7b48b9/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+    "quality": {
+     "quality": {
+      "id": 3,
+      "name": "WEBDL-1080p",
+      "source": "webdl",
+      "resolution": 1080,
+      "modifier": "none"
+     },
+     "revision": {
+      "version": 1,
+      "real": 0,
+      "isRepack": false
+     }
+    },
+    "languages": [
+     {
+      "id": 1,
+      "name": "English"
+     }
+    ],
+    "releaseGroup": "BRIGTEST",
+    "indexerFlags": 0,
+    "downloadId": "5f3111dd-666a-40bd-920e-91682a7b48b9",
+    "movieId": 501
+   }
+  ],
+  "sendUpdatesToClient": true,
+  "requiresDiskAccess": true,
+  "importMode": "move",
+  "updateScheduledTask": true,
+  "isExclusive": false,
+  "isTypeExclusive": false,
+  "isLongRunning": false,
+  "name": "ManualImport",
+  "trigger": "manual",
+  "suppressMessages": false
+ },
+ "priority": "high",
+ "status": "completed",
+ "result": "successful",
+ "queued": "2026-11-25T09:20:41Z",
+ "started": "2026-11-25T09:20:41Z",
+ "ended": "2026-11-25T09:20:41Z",
+ "duration": "00:00:00.0597128",
+ "trigger": "manual",
+ "stateChangeTime": "2026-11-25T09:20:41Z",
+ "sendUpdatesToClient": true,
+ "updateScheduledTask": true,
+ "id": 673515
+}

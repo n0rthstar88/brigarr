@@ -1,0 +1,8 @@
+{
+  "id": 1396,
+  "name": "Breaking Bad",
+  "origin_country": ["US"],
+  "genres": [{ "id": 18, "name": "Drama" }, { "id": 80, "name": "Crime" }],
+  "content_ratings": { "results": [{ "iso_3166_1": "DE", "rating": "16" }, { "iso_3166_1": "US", "rating": "TV-MA" }] },
+  "keywords": { "results": [{ "id": 15483, "name": "drug dealer" }] }
+}

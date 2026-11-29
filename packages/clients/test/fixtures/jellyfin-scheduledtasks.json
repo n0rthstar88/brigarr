@@ -1,0 +1,25 @@
+[
+ {
+  "Name": "Scan Media Library",
+  "State": "Idle",
+  "Id": "task1",
+  "LastExecutionResult": {
+   "StartTimeUtc": "2026-11-23T02:09:49.9516591Z",
+   "EndTimeUtc": "2026-11-23T02:11:16.0847326Z",
+   "Status": "Completed",
+   "Name": "Scan Media Library",
+   "Key": "RefreshLibrary",
+   "Id": "task1"
+  },
+  "Triggers": [
+   {
+    "Type": "IntervalTrigger",
+    "IntervalTicks": 432000000000
+   }
+  ],
+  "Description": "Scans your media library for new files and refreshes metadata.",
+  "Category": "Library",
+  "IsHidden": false,
+  "Key": "RefreshLibrary"
+ }
+]

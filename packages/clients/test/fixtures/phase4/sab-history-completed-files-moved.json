@@ -1,0 +1,146 @@
+{
+ "history": {
+  "total_size": "1.1 G",
+  "month_size": "1.1 G",
+  "week_size": "1.1 G",
+  "day_size": "1.1 G",
+  "slots": [
+   {
+    "completed": 1795597703,
+    "name": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "shows",
+    "pp": "D",
+    "script": "p3_hold.py",
+    "report": "",
+    "url": null,
+    "status": "Completed",
+    "nzo_id": "7c6c5e78-1a79-41c7-953e-6774e2093537",
+    "storage": "/data3/SABNZBD/complete/shows/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "path": "/incomplete/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "held /data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 253.5 MB/s<br/>Age: 9180d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=46.0 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     },
+     {
+      "name": "Script",
+      "actions": [
+       "held /data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+      ]
+     }
+    ],
+    "downloaded": 46687305,
+    "completeness": null,
+    "fail_message": "",
+    "url_info": "",
+    "bytes": 46687305,
+    "meta": null,
+    "series": null,
+    "md5sum": "806662d9eb1792eebf510b7f819f030f",
+    "password": null,
+    "duplicate_key": "hellsing ultimate abridged/1/4",
+    "archive": false,
+    "time_added": 1795597702,
+    "size": "44.5 MB",
+    "action_line": "",
+    "loaded": false,
+    "retry": false
+   },
+   {
+    "completed": 1795597690,
+    "name": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "movies",
+    "pp": "D",
+    "script": "p3_hold.py",
+    "report": "",
+    "url": null,
+    "status": "Completed",
+    "nzo_id": "5f3111dd-666a-40bd-920e-91682a7b48b9",
+    "storage": "/data3/SABNZBD/complete/movies/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "path": "/incomplete/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "held /data3/SABNZBD/held/5f3111dd-666a-40bd-920e-91682a7b48b9/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 309.5 MB/s<br/>Age: 3589d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=206.7 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     },
+     {
+      "name": "Script",
+      "actions": [
+       "held /data3/SABNZBD/held/5f3111dd-666a-40bd-920e-91682a7b48b9/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+      ]
+     }
+    ],
+    "downloaded": 210042402,
+    "completeness": null,
+    "fail_message": "",
+    "url_info": "",
+    "bytes": 210042402,
+    "meta": null,
+    "series": null,
+    "md5sum": "891388fd34a9aaa3f49fd2b2f3d1a56e",
+    "password": null,
+    "duplicate_key": "fear street prom queen",
+    "archive": false,
+    "time_added": 1795597689,
+    "size": "200.3 MB",
+    "action_line": "",
+    "loaded": false,
+    "retry": false
+   }
+  ],
+  "ppslots": 0,
+  "noofslots": 2,
+  "last_history_update": 59,
+  "version": "5.1.3"
+ }
+}

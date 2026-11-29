@@ -1,0 +1,93 @@
+[
+  {
+    "path": "/data/Media-Server/Movies/Movies",
+    "accessible": true,
+    "freeSpace": 3984518545408,
+    "unmappedFolders": [],
+    "id": 3
+  },
+  {
+    "path": "/data/Media-Server/Anime",
+    "accessible": true,
+    "freeSpace": 3984518545408,
+    "unmappedFolders": [
+      {
+        "name": "Title A",
+        "path": "/data/Media-Server/Anime/Title A",
+        "relativePath": "Title A"
+      },
+      {
+        "name": "Title B",
+        "path": "/data/Media-Server/Anime/Title B",
+        "relativePath": "Title B"
+      }
+    ],
+    "id": 4
+  },
+  {
+    "path": "/data/Media-Server/Kids/Movies",
+    "accessible": true,
+    "freeSpace": 3984518545408,
+    "unmappedFolders": [],
+    "id": 6
+  },
+  {
+    "path": "/data2/Media-Server/Movies/Movies",
+    "accessible": true,
+    "freeSpace": 3155476873216,
+    "unmappedFolders": [],
+    "id": 7
+  },
+  {
+    "path": "/data2/Media-Server/Anime",
+    "accessible": true,
+    "freeSpace": 3155476873216,
+    "unmappedFolders": [
+      {
+        "name": "Title C",
+        "path": "/data2/Media-Server/Anime/Title C",
+        "relativePath": "Title C"
+      },
+      {
+        "name": "Title D",
+        "path": "/data2/Media-Server/Anime/Title D",
+        "relativePath": "Title D"
+      }
+    ],
+    "id": 8
+  },
+  {
+    "path": "/data2/Media-Server/Kids/Movies",
+    "accessible": true,
+    "freeSpace": 3155476873216,
+    "unmappedFolders": [],
+    "id": 9
+  },
+  {
+    "path": "/data3/Media-Server/Movies/Movies",
+    "accessible": true,
+    "freeSpace": 3525318803456,
+    "unmappedFolders": [],
+    "id": 10
+  },
+  {
+    "path": "/data3/Media-Server/Anime",
+    "accessible": true,
+    "freeSpace": 3525318803456,
+    "unmappedFolders": [
+      {
+        "name": "Title E",
+        "path": "/data3/Media-Server/Anime/Title E",
+        "relativePath": "Title E"
+      }
+    ],
+    "id": 11
+  },
+  {
+    "path": "/data3/Media-Server/Kids/Movies",
+    "accessible": true,
+    "freeSpace": 3525318803456,
+    "unmappedFolders": [],
+    "id": 12
+  }
+]

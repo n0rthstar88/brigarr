@@ -1,0 +1,314 @@
+#!/usr/bin/env bash
+# brigarr-install — sets up Brigarr on a Linux machine with Docker Compose v2.
+#
+# It does only what a container can't: makes the media and download folders, writes compose.yml and .env, makes the
+# credentials and the encryption key, a self-signed certificate, and starts everything. The rest happens in the
+# browser, at the setup link it prints at the end.
+#
+#   brigarr-install --bundle   --drive /srv/media [--drive /srv/media2] --downloads /srv/downloads
+#   brigarr-install --existing --drive /srv/media --downloads /srv/downloads   (you already run Sonarr, Radarr, ...)
+#   brigarr-install --stage off|setup|moves|all     how far Brigarr may change things (all = downloads, fixes)
+#   brigarr-install --setup-link                    a new one-time setup link (the old one stops working)
+#   brigarr-install --add-drive /srv/media3         another media drive
+#   brigarr-install --repair                        rewrite compose.yml and start again
+#   brigarr-install --uninstall [--purge]           stop Brigarr; keeps your media (and its settings unless --purge)
+#   brigarr-install --apps-host                     what to do on the machine your apps run on (existing installs)
+# Options: --dir /opt/brigarr  --uid 1000  --tz Area/City  --yes (no questions)  --image-prefix  --version
+set -euo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DIR=/opt/brigarr MODE="" UID_MEDIA="" TZ_SET="" YES=0 CMD=install STAGE="" PURGE=0
+DRIVES=() ADD_DRIVE="" DOWNLOADS="" PROJECT=""
+IMAGE_PREFIX=${BRIGARR_IMAGE_PREFIX:-ghcr.io/n0rthstar88/brigarr-}
+VERSION=${BRIGARR_VERSION:-0.16.0}
+
+die() { echo "brigarr-install: $*" >&2; exit 1; }
+say() { echo "$*"; }
+ask() { # ask "question" default -> answer (default with --yes)
+  if [ "$YES" = 1 ]; then echo "$2"; return; fi
+  local a; read -r -p "$1 [$2]: " a; echo "${a:-$2}"
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) DIR=$2; shift ;;
+    --bundle) MODE=bundled ;;
+    --existing) MODE=existing ;;
+    --drive) DRIVES+=("$2"); shift ;;
+    --downloads) DOWNLOADS=$2; shift ;;
+    --uid) UID_MEDIA=$2; shift ;;
+    --tz) TZ_SET=$2; shift ;;
+    --yes) YES=1 ;;
+    --image-prefix) IMAGE_PREFIX=$2; shift ;;
+    --version) VERSION=$2; shift ;;
+    --project) PROJECT=$2; shift ;;
+    --stage) CMD=stage; STAGE=$2; shift ;;
+    --setup-link) CMD=link ;;
+    --add-drive) CMD=add-drive; ADD_DRIVE=$2; shift ;;
+    --repair) CMD=repair ;;
+    --uninstall) CMD=uninstall ;;
+    --purge) PURGE=1 ;;
+    --apps-host) CMD=apps-host ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) die "unknown option $1 (see --help)" ;;
+  esac
+  shift
+done
+
+# The compose project name: brigarr, or --project (a second install on the same machine, e.g. a test one).
+project() { [ -n "$PROJECT" ] && { echo "$PROJECT"; return; }; python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("project","brigarr"))' "$DIR/install.json" 2>/dev/null || echo brigarr; }
+dc() { docker compose -p "$(project)" --project-directory "$DIR" -f "$DIR/compose.yml" "$@"; }
+host_ip() { echo "${BRIGARR_HOST_IP:-$(hostname -I 2>/dev/null | awk '{print $1}')}"; }
+
+preflight() {
+  [ "${BRIGARR_SKIP_ROOT_CHECK:-}" = 1 ] || [ "$(id -u)" = 0 ] || groups | grep -qw docker || die "run as root or as a user in the docker group"
+  command -v docker >/dev/null || die "Docker is not installed (https://docs.docker.com/engine/install/)"
+  docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is needed (the 'docker compose' command)"
+  command -v python3 >/dev/null || die "python3 is needed (it writes the compose file)"
+  command -v openssl >/dev/null || die "openssl is needed (for the certificate)"
+}
+
+json_opts() { # the install's choices, kept in install.json so later commands can rewrite compose.yml
+  python3 -I - "$@" <<'PY'
+import json, sys
+d, mode, uid, tz, prefix, version, downloads, ip, stage_all, project, guest_net = sys.argv[1:12]
+drives = sys.argv[12:]
+print(json.dumps({"dir": d, "bundle": mode == "bundled", "uid": int(uid), "tz": tz, "image_prefix": prefix, "version": version,
+                  "downloads": downloads, "drives": drives, "host_ip": ip, "stage_all": stage_all == "1", "project": project,
+                  "guest_net": guest_net}))
+PY
+}
+
+secret() { # secret name generator-command: made once, mode 600, never printed
+  local f="$DIR/secrets/$1"
+  [ -s "$f" ] && return 0
+  ( umask 077; eval "$2" > "$f" )
+  chmod 600 "$f"
+}
+
+write_files() { # (re)write compose.yml and .env from install.json; ceiling from $1
+  local ceiling=$1 opts
+  opts=$(cat "$DIR/install.json")
+  python3 -I "$HERE/render.py" compose "$opts" > "$DIR/compose.yml.new" && mv "$DIR/compose.yml.new" "$DIR/compose.yml"
+  python3 -I - "$opts" "$ceiling" > "$DIR/.env.new" <<PY
+import json, sys
+sys.path.insert(0, "$HERE")
+import render
+o = json.loads(sys.argv[1])
+print(render.env_file({"bundle": o["bundle"], "tz": o["tz"], "ceiling": sys.argv[2], "host_ip": o["host_ip"]}), end="")
+PY
+  mv "$DIR/.env.new" "$DIR/.env"
+}
+
+set_json() { # set_json key json-value
+  python3 -I - "$DIR/install.json" "$1" "$2" <<'PY'
+import json, sys
+p, k, v = sys.argv[1:4]
+o = json.load(open(p)); o[k] = json.loads(v); json.dump(o, open(p, "w"))
+PY
+}
+
+make_media_folders() { # drive path, uid
+  local d=$1 sec
+  [ -d "$d" ] || die "$d is not a folder (make it, or mount the drive there, first)"
+  [ -w "$d" ] || die "$d is not writable by $(id -un)"
+  while IFS= read -r sec; do
+    mkdir -p "$d/Media-Server/$sec"
+    # Jellyfin skips an empty library folder when it scans and then ignores the first import in it; a hidden file
+    # keeps the folder from being empty (Jellyfin, Sonarr and Radarr ignore dotfiles).
+    [ -e "$d/Media-Server/$sec/.brigarr-library" ] || : > "$d/Media-Server/$sec/.brigarr-library"
+  done < <(python3 -I "$HERE/render.py" sections)
+  [ "$(id -u)" = 0 ] && chown -R "$2:$2" "$d/Media-Server" || true
+}
+
+free_subnet() { # the guest<->admin network needs a private /24 nobody else on this machine uses (kept once chosen)
+  local used i
+  if [ -f "$DIR/install.json" ]; then
+    used=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("guest_net",""))' "$DIR/install.json")
+    [ -n "$used" ] && { echo "$used"; return; }
+  fi
+  used=" $(for n in $(docker network ls -q); do docker network inspect "$n" --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'; done | tr '\n' ' ') "
+  for i in $(seq 93 250); do
+    case "$used" in *" 172.30.$i.0/24 "*|*" 172.30.0.0/16 "*) ;; *) echo "172.30.$i.0/24"; return ;; esac
+  done
+  for i in $(seq 1 250); do case "$used" in *" 10.248.$i.0/24 "*) ;; *) echo "10.248.$i.0/24"; return ;; esac; done
+  die "no free private subnet for Brigarr's guest network"
+}
+
+pull_images() { # registries rate-limit now and then: try a few times before giving up
+  local i
+  for i in 1 2 3 4; do
+    if dc pull --policy missing >/dev/null 2>"$DIR/.pull.log"; then rm -f "$DIR/.pull.log"; return 0; fi
+    [ "$i" = 4 ] && break
+    say "Downloading the images failed (the registry may be busy); trying again in ${BRIGARR_PULL_WAIT:-30} s…"
+    sleep "${BRIGARR_PULL_WAIT:-30}"
+  done
+  die "couldn't download the images: $(tail -1 "$DIR/.pull.log")"
+}
+
+wait_healthy() {
+  local i
+  for i in $(seq 1 60); do
+    if dc ps --format json 2>/dev/null | grep -q '"Service":"brigarr-admin".*"Health":"healthy"\|"Health":"healthy".*"Service":"brigarr-admin"'; then return 0; fi
+    sleep 2
+  done
+  die "Brigarr didn't become healthy; see: docker compose -f $DIR/compose.yml logs brigarr-admin"
+}
+
+copy_bundled_keys() { # the apps make their own keys on first start; Brigarr reads them from secrets/
+  local app f i
+  for app in sonarr radarr prowlarr; do
+    f="$DIR/apps/$app/config.xml"
+    for i in $(seq 1 60); do [ -s "$f" ] && break; sleep 2; done
+    [ -s "$f" ] || die "$app didn't start (no $f)"
+    # The file can exist before the app has written its key on a first start: try for a while.
+    for i in $(seq 1 60); do
+      ( umask 077; python3 -I "$HERE/render.py" xml-key "$f" > "$DIR/secrets/${app}_api_key" ) && break
+      [ "$i" = 60 ] && die "no API key in $f yet"
+      sleep "${BRIGARR_KEY_WAIT:-2}"
+    done
+  done
+  f="$DIR/apps/sabnzbd/sabnzbd.ini"
+  for i in $(seq 1 60); do [ -s "$f" ] && break; sleep 2; done
+  for i in $(seq 1 60); do
+    ( umask 077; python3 -I "$HERE/render.py" ini-key "$f" > "$DIR/secrets/sabnzbd_api_key" ) && break
+    [ "$i" = 60 ] && die "no API key in $f yet"
+    sleep "${BRIGARR_KEY_WAIT:-2}"
+  done
+  chmod 600 "$DIR"/secrets/*_api_key
+  # Written by root after the folder was handed over: Brigarr runs as the media user and must be able to read them.
+  [ "$(id -u)" = 0 ] && chown "$UID_MEDIA:$UID_MEDIA" "$DIR"/secrets/*_api_key || true
+}
+
+setup_sab() { # bundled SABnzbd: folders, hostname, categories with Brigarr's hook (edited with SABnzbd's own configobj)
+  local pin hookdir="$DIR/apps/sabnzbd/scripts"
+  mkdir -p "$hookdir"
+  cp "$HERE/../sabnzbd/brigarr_hook.py" "$hookdir/brigarr_hook.py" 2>/dev/null || true
+  pin=$(openssl x509 -in "$DIR/tls/cert.pem" -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)
+  cp "$DIR/secrets/hook_token" "$hookdir/brigarr_hook_token" && chmod 600 "$hookdir/brigarr_hook_token"
+  printf 'BRIGARR_HOOK_URL=https://brigarr-admin:8790/api/hook/sab\nBRIGARR_HOOK_TOKEN_FILE=/config/scripts/brigarr_hook_token\nBRIGARR_CERT_SHA256=%s\nBRIGARR_HOOK_TIMEOUT=120\n' "$pin" > "$hookdir/brigarr_hook.conf"
+  [ "$(id -u)" = 0 ] && chown -R "$UID_MEDIA:$UID_MEDIA" "$hookdir" || true
+  dc stop sabnzbd >/dev/null
+  docker run -i --rm --network none --user "$UID_MEDIA:$UID_MEDIA" --entrypoint python3 -v "$DIR/apps/sabnzbd:/config" "$(python3 -I "$HERE/render.py" image sabnzbd)" -I - <<'PY'
+from configobj import ConfigObj
+c = ConfigObj("/config/sabnzbd.ini", encoding="utf-8")
+m = c.setdefault("misc", {})
+m["download_dir"], m["complete_dir"], m["script_dir"] = "/downloads/incomplete", "/downloads/complete", "/config/scripts"
+m["script_can_fail"], m["ignore_samples"], m["fail_hopeless_jobs"] = "1", "1", "1"
+hw = m.get("host_whitelist", "")
+hosts = [h.strip() for h in (hw if isinstance(hw, list) else hw.split(",")) if h.strip()]  # configobj gives a list for a,b
+m["host_whitelist"] = ",".join(dict.fromkeys(hosts + ["sabnzbd"]))
+cats = c.setdefault("categories", {})
+for name in ("movies", "shows", "manual"):
+    cats.setdefault(name, {})
+    cats[name].update({"name": name, "dir": name, "script": "brigarr_hook.py"})
+c.write()
+PY
+  dc start sabnzbd >/dev/null
+}
+
+print_link() {
+  local path
+  path=$(dc exec -T brigarr-admin node dist/server/setup-link.js | tail -1)
+  case "$path" in /setup\?code=*) ;; *) die "Brigarr didn't make a setup link (is it running? docker compose -f $DIR/compose.yml ps)";; esac
+  echo "https://$(host_ip):8790$path"
+}
+
+install() {
+  preflight
+  [ -n "$MODE" ] || MODE=$( [ "$(ask 'Install Sonarr, Radarr, Prowlarr, SABnzbd and Jellyfin too? (yes = bundled, no = you already run them)' yes)" = yes ] && echo bundled || echo existing )
+  if [ ${#DRIVES[@]} -eq 0 ]; then DRIVES=("$(ask 'Media drive (a folder; add more later with --add-drive)' /srv/media)"); fi
+  [ -n "$DOWNLOADS" ] || DOWNLOADS=$(ask 'Downloads folder' /srv/downloads)
+  [ -n "$UID_MEDIA" ] || UID_MEDIA=$(ask 'User id that owns the media' 1000)
+  [ -n "$TZ_SET" ] || TZ_SET=$(ask 'Time zone' "$(cat /etc/timezone 2>/dev/null || echo Etc/UTC)")
+  for d in "${DRIVES[@]}"; do make_media_folders "$d" "$UID_MEDIA"; done
+  [ -d "$DOWNLOADS" ] || die "$DOWNLOADS is not a folder"
+  mkdir -p "$DOWNLOADS/complete" "$DOWNLOADS/incomplete" "$DOWNLOADS/held"
+  mkdir -p "$DIR"/{secrets,key,tls,admin-config,guest-config,helper-backups} "$DIR/apps"
+  chmod 700 "$DIR/secrets" "$DIR/key"
+  [ "$(id -u)" = 0 ] && chown -R "$UID_MEDIA:$UID_MEDIA" "$DOWNLOADS" "$DIR"/{admin-config,guest-config,helper-backups,apps} || true
+
+  # The encryption key for Brigarr's stored settings: made once, never replaced (replacing it would lock the settings).
+  if [ ! -s "$DIR/key/store.key" ]; then ( umask 077; head -c 32 /dev/urandom > "$DIR/key/store.key" ); fi
+  chmod 600 "$DIR/key/store.key"
+  secret session_key 'head -c 32 /dev/urandom | base64'
+  secret guest_session_key 'head -c 32 /dev/urandom | base64'
+  secret guest_api_token 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
+  secret helper_token 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
+  secret hook_token 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"'
+  if [ ! -s "$DIR/tls/cert.pem" ]; then
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj "/CN=brigarr" \
+      -addext "subjectAltName=DNS:brigarr-admin,DNS:$(hostname 2>/dev/null || echo brigarr),IP:$(host_ip)" \
+      -keyout "$DIR/tls/key.pem" -out "$DIR/tls/cert.pem" >/dev/null 2>&1
+    chmod 600 "$DIR/tls/key.pem"
+  fi
+  [ "$(id -u)" = 0 ] && chown -R "$UID_MEDIA:$UID_MEDIA" "$DIR/secrets" "$DIR/key" "$DIR/tls" || true
+
+  local stage_all=0 ceiling=moves
+  [ "$MODE" = bundled ] && { stage_all=1; ceiling=all; }
+  local guest_net; guest_net=$(free_subnet)
+  json_opts "$DIR" "$MODE" "$UID_MEDIA" "$TZ_SET" "$IMAGE_PREFIX" "$VERSION" "$DOWNLOADS" "$(host_ip)" "$stage_all" "${PROJECT:-brigarr}" "$guest_net" "${DRIVES[@]}" > "$DIR/install.json.new" && mv "$DIR/install.json.new" "$DIR/install.json"
+  write_files "$ceiling"
+  pull_images
+  say "Starting Brigarr ($MODE)…"
+  dc up -d >/dev/null
+  if [ "$MODE" = bundled ]; then copy_bundled_keys; setup_sab; fi
+  wait_healthy
+  say ""
+  say "Brigarr is running. Finish setup in your browser (the link works once, for 24 hours):"
+  say "  $(print_link)"
+  say ""
+  say "Your browser will warn about the certificate (it's Brigarr's own, made just now); that's expected on your network."
+  say "Important: back it up — $DIR/key/store.key opens Brigarr's stored settings. Without it they can't be read."
+}
+
+load_mode() { [ -f "$DIR/install.json" ] || die "no Brigarr install in $DIR (run brigarr-install first)"; UID_MEDIA=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["uid"])' "$DIR/install.json"); }
+
+case "$CMD" in
+  install) install ;;
+  stage)
+    load_mode
+    case "$STAGE" in off|setup|moves|all) ;; *) die "--stage takes off, setup, moves or all" ;; esac
+    set_json stage_all "$([ "$STAGE" = all ] && echo true || echo false)"
+    write_files "$STAGE"
+    dc up -d >/dev/null
+    say "Stage limit is now \"$STAGE\". Brigarr's own stage switch (Settings / setup) works up to it."
+    ;;
+  link) load_mode; print_link ;;
+  add-drive)
+    load_mode
+    make_media_folders "$ADD_DRIVE" "$UID_MEDIA"
+    python3 -I - "$DIR/install.json" "$ADD_DRIVE" <<'PY'
+import json, sys
+o = json.load(open(sys.argv[1])); o["drives"].append(sys.argv[2]); json.dump(o, open(sys.argv[1], "w"))
+PY
+    write_files "$(sed -n 's/^STAGE_CEILING=//p' "$DIR/.env")"
+    dc up -d >/dev/null
+    say "Added $ADD_DRIVE. Add it in Brigarr too: Folders & drives."
+    ;;
+  repair) load_mode; write_files "$(sed -n 's/^STAGE_CEILING=//p' "$DIR/.env")"; dc up -d >/dev/null; say "compose.yml rewritten and started." ;;
+  uninstall)
+    load_mode
+    dc down >/dev/null || true
+    if [ "$PURGE" = 1 ]; then
+      [ "$(ask "Delete $DIR (Brigarr's settings, its key and the bundled apps' settings)? Your media stays" no)" = yes ] && rm -rf "$DIR" && say "Deleted $DIR."
+    else
+      say "Brigarr is stopped. Your media and $DIR are kept (use --purge to delete $DIR)."
+    fi
+    ;;
+  apps-host)
+    cat <<'TXT'
+On the machine that runs SABnzbd (existing installs), so Brigarr can hold and check downloads:
+  1. Copy deploy/sabnzbd/brigarr_hook.py into SABnzbd's scripts folder (Config → Folders → Scripts Folder).
+  2. Next to it write brigarr_hook.conf:
+       BRIGARR_HOOK_URL=https://<brigarr-host>:8790/api/hook/sab
+       BRIGARR_HOOK_TOKEN_FILE=<scripts folder>/brigarr_hook_token
+       BRIGARR_CERT_SHA256=<openssl x509 -in /opt/brigarr/tls/cert.pem -outform DER | sha256sum>
+     and copy /opt/brigarr/secrets/hook_token there as brigarr_hook_token (mode 600, owned by SABnzbd's user).
+  3. In SABnzbd: Config → Switches → "Post-Process Only Verified Jobs" off is fine; set script_can_fail = 1 and pick
+     brigarr_hook.py as the script of the movies, shows and manual categories.
+  4. Let SABnzbd reach Brigarr on port 8790 (firewall), then run brigarr-install --stage all.
+Until then downloads go straight through without being held, and Brigarr says so.
+TXT
+    ;;
+esac

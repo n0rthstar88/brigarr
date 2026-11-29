@@ -1,0 +1,117 @@
+[
+ {
+  "episodeId": 10929,
+  "seriesId": 125,
+  "sourceTitle": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "web",
+    "resolution": 1080
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:20:43Z",
+  "downloadId": "7c6c5e78-1a79-41c7-953e-6774e2093537",
+  "eventType": "downloadFolderImported",
+  "data": {
+   "fileId": "12779",
+   "droppedPath": "/data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+   "importedPath": "/data3/Media-Server/Shows/Shows/Hellsing Ultimate Abridged/Season 1/Hellsing Ultimate Abridged - S01E04 - Trigger Warning WEBDL-1080p.mkv",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "releaseGroup": "BRIGTEST",
+   "customFormatScore": "110",
+   "size": "46687305",
+   "indexerFlags": "0",
+   "releaseType": "SingleEpisode"
+  },
+  "id": 62609
+ },
+ {
+  "episodeId": 10929,
+  "seriesId": 125,
+  "sourceTitle": "Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "web",
+    "resolution": 1080
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:08:22Z",
+  "downloadId": "7c6c5e78-1a79-41c7-953e-6774e2093537",
+  "eventType": "grabbed",
+  "data": {
+   "indexer": "brigarr-test",
+   "nzbInfoUrl": null,
+   "releaseGroup": "BRIGTEST",
+   "age": "0",
+   "ageHours": "0.0002550136111111111",
+   "ageMinutes": "0.015300933333333334",
+   "publishedDate": "2026-11-25T09:08:22Z",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "size": "140061915",
+   "downloadUrl": "http://nzb-web:8000/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "guid": "PUSH-http://nzb-web:8000/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "tvdbId": "0",
+   "tvRageId": "0",
+   "imdbId": null,
+   "protocol": "1",
+   "customFormatScore": "110",
+   "seriesMatchType": "Title",
+   "releaseSource": "ReleasePush",
+   "indexerFlags": "0",
+   "releaseType": "SingleEpisode"
+  },
+  "id": 62608
+ }
+]

@@ -1,0 +1,14 @@
+{
+  "id": 129,
+  "title": "Spirited Away",
+  "origin_country": ["JP"],
+  "production_countries": [{ "iso_3166_1": "JP", "name": "Japan" }],
+  "genres": [{ "id": 16, "name": "Animation" }, { "id": 10751, "name": "Family" }, { "id": 14, "name": "Fantasy" }],
+  "release_dates": {
+    "results": [
+      { "iso_3166_1": "JP", "release_dates": [{ "certification": "G", "type": 3 }] },
+      { "iso_3166_1": "US", "release_dates": [{ "certification": "", "type": 1 }, { "certification": "PG", "type": 3 }] }
+    ]
+  },
+  "keywords": { "keywords": [{ "id": 210024, "name": "anime" }, { "id": 616, "name": "witch" }] }
+}

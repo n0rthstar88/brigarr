@@ -1,0 +1,143 @@
+{
+ "page": 1,
+ "pageSize": 100,
+ "sortKey": "timeleft",
+ "sortDirection": "descending",
+ "totalRecords": 1,
+ "records": [
+  {
+   "movieId": 720,
+   "movie": {
+    "title": "Sleepaway Camp IV: The Survivor",
+    "originalTitle": "Sleepaway Camp IV: The Survivor",
+    "originalLanguage": {
+     "id": 1,
+     "name": "English"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "sleepaway camp iv the survivor",
+    "status": "released",
+    "overview": "Allison Kramer suffers recurring nightmares and selective amnesia. She returns to camp to discover the truth only to find dark memories coming to life before her very eyes. In her exploration she encounters a sleazy ranger and kindly hunter. Death awaits them, as the secrets of infamous killer Angela Baker are revealed.",
+    "physicalRelease": "2012-03-23T00:00:00Z",
+    "releaseDate": "2012-03-23T00:00:00Z",
+    "images": [
+     {
+      "coverType": "poster",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/gj0je9y3IVms2oKgzPjBFmJ8uRh.jpg"
+     },
+     {
+      "coverType": "fanart",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/72kOUM7bBkWETUqSyZ894pB14WH.jpg"
+     }
+    ],
+    "website": "",
+    "year": 2012,
+    "youTubeTrailerId": "qXtZyhGMUBc",
+    "studio": "Double Helix Films",
+    "path": "/data3/Media-Server/Movies/Movies/Sleepaway Camp IV - The Survivor (2012)",
+    "qualityProfileId": 7,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/data3/Media-Server/Movies/Movies/Sleepaway Camp IV - The Survivor (2012)",
+    "runtime": 70,
+    "cleanTitle": "sleepawaycampivsurvivor",
+    "imdbId": "tt0303058",
+    "tmdbId": 70553,
+    "titleSlug": "70553",
+    "certification": "NR",
+    "genres": [
+     "Horror"
+    ],
+    "keywords": [
+     "campy",
+     "direct to video",
+     "edited from unfinished film",
+     "sequel",
+     "slasher",
+     "sleepaway camp"
+    ],
+    "tags": [
+     4,
+     9,
+     15
+    ],
+    "added": "2026-06-20T17:50:28Z",
+    "ratings": {
+     "imdb": {
+      "votes": 1441,
+      "value": 1.6,
+      "type": "user"
+     },
+     "tmdb": {
+      "votes": 58,
+      "value": 2.3,
+      "type": "user"
+     },
+     "trakt": {
+      "votes": 81,
+      "value": 2.11111,
+      "type": "user"
+     }
+    },
+    "collection": {
+     "title": "Sleepaway Camp Collection",
+     "tmdbId": 47391
+    },
+    "popularity": 1.2409,
+    "lastSearchTime": "2026-06-20T17:51:03Z",
+    "id": 720
+   },
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "customFormatScore": 110,
+   "size": 210042402,
+   "title": "Sleepaway.Camp.IV.The.Survivor.2012.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "estimatedCompletionTime": "2026-11-25T08:59:04Z",
+   "added": "2026-11-25T08:58:59Z",
+   "status": "downloading",
+   "trackedDownloadStatus": "ok",
+   "trackedDownloadState": "downloading",
+   "statusMessages": [],
+   "errorMessage": "",
+   "downloadId": "4fb2c1ca-e5bd-40b0-a5a5-b1a1e06aea09",
+   "protocol": "usenet",
+   "downloadClient": "sabnzbd-test",
+   "downloadClientHasPostImportCategory": false,
+   "indexer": "brigarr-test",
+   "sizeleft": 0,
+   "timeleft": "00:00:00",
+   "id": 1991146777
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": 46260,
+  "name": "Naruto",
+  "origin_country": ["JP"],
+  "genres": [{ "id": 16, "name": "Animation" }, { "id": 10759, "name": "Action & Adventure" }],
+  "content_ratings": { "results": [{ "iso_3166_1": "DE", "rating": "12" }, { "iso_3166_1": "US", "rating": "" }] },
+  "keywords": { "results": [{ "id": 210024, "name": "anime" }, { "id": 9715, "name": "ninja" }] }
+}

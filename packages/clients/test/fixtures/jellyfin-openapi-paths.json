@@ -1,0 +1,134 @@
+{
+ "/Library/VirtualFolders": {
+  "get": {
+   "parameters": []
+  },
+  "post": {
+   "parameters": [
+    "name",
+    "collectionType",
+    "paths",
+    "refreshLibrary"
+   ],
+   "requestBody": "AddVirtualFolderDto"
+  },
+  "delete": {
+   "parameters": [
+    "name",
+    "refreshLibrary"
+   ]
+  }
+ },
+ "/Library/VirtualFolders/Paths": {
+  "post": {
+   "parameters": [
+    "refreshLibrary"
+   ],
+   "requestBody": "MediaPathDto"
+  }
+ },
+ "/Library/Refresh": {
+  "post": {
+   "parameters": []
+  }
+ },
+ "/ScheduledTasks": {
+  "get": {
+   "parameters": [
+    "isHidden",
+    "isEnabled"
+   ]
+  }
+ },
+ "/Users": {
+  "get": {
+   "parameters": [
+    "isHidden",
+    "isDisabled"
+   ]
+  }
+ },
+ "/Items": {
+  "get": {
+   "parameters": [
+    "collapseBoxSetItems",
+    "userId",
+    "startIndex",
+    "limit",
+    "recursive",
+    "parentId",
+    "fields",
+    "includeItemTypes",
+    "enableUserData"
+   ]
+  }
+ },
+ "/Items/{itemId}": {
+  "get": {
+   "parameters": [
+    "userId",
+    "itemId"
+   ]
+  },
+  "post": {
+   "parameters": [
+    "itemId"
+   ],
+   "requestBody": "BaseItemDto"
+  }
+ },
+ "/UserItems/{itemId}/UserData": {
+  "post": {
+   "parameters": [
+    "userId",
+    "itemId"
+   ],
+   "requestBody": "UpdateUserItemDataDto"
+  }
+ },
+ "/Startup/Configuration": {
+  "get": {
+   "parameters": []
+  },
+  "post": {
+   "parameters": [],
+   "requestBody": "StartupConfigurationDto"
+  }
+ },
+ "/Startup/User": {
+  "get": {
+   "parameters": []
+  },
+  "post": {
+   "parameters": [],
+   "requestBody": "StartupUserDto"
+  }
+ },
+ "/Startup/RemoteAccess": {
+  "post": {
+   "parameters": [],
+   "requestBody": "StartupRemoteAccessDto"
+  }
+ },
+ "/Startup/Complete": {
+  "post": {
+   "parameters": []
+  }
+ },
+ "/Users/AuthenticateByName": {
+  "post": {
+   "parameters": [],
+   "requestBody": "AuthenticateUserByName"
+  }
+ },
+ "/Auth/Keys": {
+  "get": {
+   "parameters": []
+  },
+  "post": {
+   "parameters": [
+    "app"
+   ]
+  }
+ }
+}

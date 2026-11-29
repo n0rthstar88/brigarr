@@ -1,0 +1,167 @@
+{
+ "page": 1,
+ "pageSize": 100,
+ "sortKey": "timeleft",
+ "sortDirection": "descending",
+ "totalRecords": 1,
+ "records": [
+  {
+   "movieId": 501,
+   "movie": {
+    "title": "Fear Street: Prom Queen",
+    "originalTitle": "Fear Street: Prom Queen",
+    "originalLanguage": {
+     "id": 1,
+     "name": "English"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "fear street prom queen",
+    "status": "released",
+    "overview": "Who will be voted queen at Shadyside High's 1988 prom? For underdog Lori, competition is cutthroat even before someone starts killing off the candidates.",
+    "inCinemas": "2025-05-23T00:00:00Z",
+    "digitalRelease": "2025-05-22T00:00:00Z",
+    "releaseDate": "2025-05-22T00:00:00Z",
+    "images": [
+     {
+      "coverType": "poster",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/gevScWYkF8l5i9NjFSXo8HfPNyy.jpg"
+     },
+     {
+      "coverType": "fanart",
+      "remoteUrl": "https://image.tmdb.org/t/p/original/qspghhpOyaBGgZDJoCbV2o9WNMU.jpg"
+     }
+    ],
+    "website": "https://www.netflix.com/title/81512194",
+    "year": 2025,
+    "youTubeTrailerId": "gYbnjaK5nsI",
+    "studio": "Chernin Entertainment",
+    "path": "/data3/Media-Server/Movies/Movies/Fear Street - Prom Queen (2025)",
+    "qualityProfileId": 7,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/data3/Media-Server/Movies/Movies/Fear Street - Prom Queen (2025)",
+    "runtime": 90,
+    "cleanTitle": "fearstreetpromqueen",
+    "imdbId": "tt31433402",
+    "tmdbId": 1001414,
+    "titleSlug": "1001414",
+    "certification": "R",
+    "genres": [
+     "Horror",
+     "Mystery"
+    ],
+    "keywords": [
+     "1980s",
+     "absurd",
+     "aggressive",
+     "axe murder",
+     "based on novel or book",
+     "beheading",
+     "high school prom",
+     "high school rivalry",
+     "hostile",
+     "it girl",
+     "prank",
+     "prom queen",
+     "raincoat",
+     "teen slasher"
+    ],
+    "tags": [
+     4,
+     9,
+     14
+    ],
+    "added": "2026-05-29T21:23:07Z",
+    "ratings": {
+     "imdb": {
+      "votes": 28102,
+      "value": 5.1,
+      "type": "user"
+     },
+     "tmdb": {
+      "votes": 630,
+      "value": 5.304,
+      "type": "user"
+     },
+     "metacritic": {
+      "votes": 0,
+      "value": 41,
+      "type": "user"
+     },
+     "rottenTomatoes": {
+      "votes": 0,
+      "value": 28,
+      "type": "user"
+     },
+     "trakt": {
+      "votes": 2118,
+      "value": 5.4627,
+      "type": "user"
+     }
+    },
+    "popularity": 3.8982,
+    "lastSearchTime": "2026-05-29T22:22:00Z",
+    "id": 501
+   },
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "customFormatScore": 110,
+   "size": 210042402,
+   "title": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "estimatedCompletionTime": "2026-11-25T09:08:14Z",
+   "added": "2026-11-25T09:08:09Z",
+   "status": "completed",
+   "trackedDownloadStatus": "warning",
+   "trackedDownloadState": "importPending",
+   "statusMessages": [
+    {
+     "title": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+     "messages": [
+      "No files found are eligible for import in /data3/SABNZBD/complete/movies/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+     ]
+    }
+   ],
+   "errorMessage": "",
+   "downloadId": "5f3111dd-666a-40bd-920e-91682a7b48b9",
+   "protocol": "usenet",
+   "downloadClient": "sabnzbd-test",
+   "downloadClientHasPostImportCategory": false,
+   "indexer": "brigarr-test",
+   "outputPath": "/data3/SABNZBD/complete/movies/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "sizeleft": 0,
+   "timeleft": "00:00:00",
+   "id": 1346335616
+  }
+ ]
+}

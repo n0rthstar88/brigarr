@@ -1,0 +1,186 @@
+{
+ "page": 1,
+ "pageSize": 50,
+ "sortKey": "timeleft",
+ "sortDirection": "descending",
+ "totalRecords": 3,
+ "records": [
+  {
+   "movieId": 944,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "customFormatScore": 110,
+   "size": 210042402,
+   "title": "Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "estimatedCompletionTime": "2026-11-25T09:22:22Z",
+   "added": "2026-11-25T09:21:09Z",
+   "status": "completed",
+   "trackedDownloadStatus": "warning",
+   "trackedDownloadState": "importPending",
+   "statusMessages": [
+    {
+     "title": "Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+     "messages": [
+      "No files found are eligible for import in /data3/SABNZBD/complete/movies/Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+     ]
+    }
+   ],
+   "errorMessage": "",
+   "downloadId": "286872a7-6757-4739-8fbb-9c9b0ad20e0b",
+   "protocol": "usenet",
+   "downloadClient": "sabnzbd-test",
+   "downloadClientHasPostImportCategory": false,
+   "indexer": "brigarr-test",
+   "outputPath": "/data3/SABNZBD/complete/movies/Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "sizeleft": 0,
+   "timeleft": "00:00:00",
+   "id": 441186174
+  },
+  {
+   "movieId": 576,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "customFormatScore": 110,
+   "size": 210042402,
+   "title": "Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "estimatedCompletionTime": "2026-11-25T09:22:22Z",
+   "added": "2026-11-25T09:21:13Z",
+   "status": "completed",
+   "trackedDownloadStatus": "warning",
+   "trackedDownloadState": "importPending",
+   "statusMessages": [
+    {
+     "title": "Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+     "messages": [
+      "No files found are eligible for import in /data3/SABNZBD/complete/movies/Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+     ]
+    }
+   ],
+   "errorMessage": "",
+   "downloadId": "40e55cd4-ca9c-48d1-a3a8-db719cd4626f",
+   "protocol": "usenet",
+   "downloadClient": "sabnzbd-test",
+   "downloadClientHasPostImportCategory": false,
+   "indexer": "brigarr-test",
+   "outputPath": "/data3/SABNZBD/complete/movies/Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "sizeleft": 0,
+   "timeleft": "00:00:00",
+   "id": 1096721162
+  },
+  {
+   "movieId": 803,
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "webdl",
+     "resolution": 1080,
+     "modifier": "none"
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "customFormats": [
+    {
+     "id": 2,
+     "name": "Brigarr: English audio"
+    },
+    {
+     "id": 3,
+     "name": "Brigarr: Original language"
+    }
+   ],
+   "customFormatScore": 110,
+   "size": 210042402,
+   "title": "Strawberry.Shortcake.in.Big.Apple.City.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "estimatedCompletionTime": "2026-11-25T09:22:22Z",
+   "added": "2026-11-25T09:21:11Z",
+   "status": "completed",
+   "trackedDownloadStatus": "warning",
+   "trackedDownloadState": "importPending",
+   "statusMessages": [
+    {
+     "title": "Strawberry.Shortcake.in.Big.Apple.City.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+     "messages": [
+      "No files found are eligible for import in /data3/SABNZBD/complete/movies/Strawberry.Shortcake.in.Big.Apple.City.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST"
+     ]
+    }
+   ],
+   "errorMessage": "",
+   "downloadId": "c1e2bc91-54a9-4614-bedf-706f91334733",
+   "protocol": "usenet",
+   "downloadClient": "sabnzbd-test",
+   "downloadClientHasPostImportCategory": false,
+   "indexer": "brigarr-test",
+   "outputPath": "/data3/SABNZBD/complete/movies/Strawberry.Shortcake.in.Big.Apple.City.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+   "sizeleft": 0,
+   "timeleft": "00:00:00",
+   "id": 207995836
+  }
+ ]
+}

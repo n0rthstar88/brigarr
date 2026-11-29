@@ -1,0 +1,115 @@
+[
+ {
+  "movieId": 501,
+  "sourceTitle": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:20:41Z",
+  "downloadId": "5f3111dd-666a-40bd-920e-91682a7b48b9",
+  "eventType": "downloadFolderImported",
+  "data": {
+   "fileId": "1427",
+   "droppedPath": "/data3/SABNZBD/held/5f3111dd-666a-40bd-920e-91682a7b48b9/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+   "importedPath": "/data3/Media-Server/Movies/Movies/Fear Street - Prom Queen (2025)/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "releaseGroup": "BRIGTEST",
+   "customFormatScore": "110",
+   "size": "210042402",
+   "indexerFlags": "0"
+  },
+  "id": 4833
+ },
+ {
+  "movieId": 501,
+  "sourceTitle": "Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:08:09Z",
+  "downloadId": "5f3111dd-666a-40bd-920e-91682a7b48b9",
+  "eventType": "grabbed",
+  "data": {
+   "indexer": "brigarr-test",
+   "nzbInfoUrl": null,
+   "releaseGroup": "BRIGTEST",
+   "age": "0",
+   "ageHours": "0.00018447133333333334",
+   "ageMinutes": "0.011068471666666666",
+   "publishedDate": "2026-11-25T09:08:09Z",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "size": "210042402",
+   "downloadUrl": "http://nzb-web:8000/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "guid": "PUSH-http://nzb-web:8000/Fear.Street.Prom.Queen.2025.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "tmdbId": "0",
+   "imdbId": "0",
+   "protocol": "1",
+   "customFormatScore": "110",
+   "movieMatchType": "Title",
+   "releaseSource": "ReleasePush",
+   "indexerFlags": "0",
+   "indexerId": "0"
+  },
+  "id": 4832
+ }
+]

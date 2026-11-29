@@ -1,0 +1,134 @@
+{
+ "history": {
+  "total_size": "2.0 G",
+  "month_size": "2.0 G",
+  "week_size": "2.0 G",
+  "day_size": "2.0 G",
+  "slots": [
+   {
+    "completed": 1795598596,
+    "name": "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "manual",
+    "pp": "D",
+    "script": "None",
+    "report": "",
+    "url": null,
+    "status": "Completed",
+    "nzo_id": "31ec3ac8-5c3e-4a3e-8357-8afe13e13c00",
+    "storage": "/data3/SABNZBD/complete/manual/The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+    "path": "/incomplete/The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 289.9 MB/s<br/>Age: 4596d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=206.7 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[The.Reclaimers.2023.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     }
+    ],
+    "downloaded": 210042402,
+    "completeness": null,
+    "fail_message": "",
+    "url_info": "",
+    "bytes": 210042402,
+    "meta": null,
+    "series": null,
+    "md5sum": "006eff45c3b3fdb2be6d255b7ec9c962",
+    "password": null,
+    "duplicate_key": "the reclaimers",
+    "archive": false,
+    "time_added": 1795598595,
+    "size": "200.3 MB",
+    "action_line": "",
+    "loaded": false,
+    "retry": false
+   },
+   {
+    "completed": 1795598596,
+    "name": "Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "nzb_name": "Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "category": "manual",
+    "pp": "D",
+    "script": "None",
+    "report": "",
+    "url": "http://nzb-web:8000/Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+    "status": "Completed",
+    "nzo_id": "4959e4e0-4f52-4ebe-ba6f-79a568dc0648",
+    "storage": "/data3/SABNZBD/complete/manual/Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+    "path": "/incomplete/Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+    "script_line": "",
+    "download_time": 0,
+    "postproc_time": 0,
+    "stage_log": [
+     {
+      "name": "Source",
+      "actions": [
+       "http://nzb-web:8000/Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb"
+      ]
+     },
+     {
+      "name": "Download",
+      "actions": [
+       "Downloaded in 0 seconds at an average of 382.7 MB/s<br/>Age: 11496d"
+      ]
+     },
+     {
+      "name": "Servers",
+      "actions": [
+       "nntp-test=46.0 MB"
+      ]
+     },
+     {
+      "name": "Repair",
+      "actions": [
+       "Trying RAR renamer",
+       "[Hellsing.Ultimate.Abridged.S01E05.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST] No par2 sets"
+      ]
+     }
+    ],
+    "downloaded": 46687305,
+    "completeness": null,
+    "fail_message": "",
+    "url_info": "",
+    "bytes": 46687305,
+    "meta": null,
+    "series": null,
+    "md5sum": "d3bb9e172df5e4b828ec6d0ef564ffe7",
+    "password": null,
+    "duplicate_key": "hellsing ultimate abridged/1/5",
+    "archive": false,
+    "time_added": 1795598595,
+    "size": "44.5 MB",
+    "action_line": "",
+    "loaded": false,
+    "retry": false
+   }
+  ],
+  "ppslots": 0,
+  "noofslots": 2,
+  "last_history_update": 102,
+  "version": "5.1.3"
+ }
+}

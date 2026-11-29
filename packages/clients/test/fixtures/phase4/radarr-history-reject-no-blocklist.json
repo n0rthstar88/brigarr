@@ -1,0 +1,64 @@
+[
+ {
+  "movieId": 576,
+  "sourceTitle": "Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:21:13Z",
+  "downloadId": "40e55cd4-ca9c-48d1-a3a8-db719cd4626f",
+  "eventType": "grabbed",
+  "data": {
+   "indexer": "brigarr-test",
+   "nzbInfoUrl": null,
+   "releaseGroup": "BRIGTEST",
+   "age": "0",
+   "ageHours": "0.0006182265555555556",
+   "ageMinutes": "0.03709369333333333",
+   "publishedDate": "2026-11-25T09:21:11Z",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "size": "630127206",
+   "downloadUrl": "http://nzb-web:8000/Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "guid": "PUSH-http://nzb-web:8000/Transformers.Beginnings.2007.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "tmdbId": "0",
+   "imdbId": "0",
+   "protocol": "1",
+   "customFormatScore": "110",
+   "movieMatchType": "Title",
+   "releaseSource": "ReleasePush",
+   "indexerFlags": "0",
+   "indexerId": "0"
+  },
+  "id": 4836
+ }
+]

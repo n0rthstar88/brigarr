@@ -1,0 +1,48 @@
+{
+  "parent": "/data/",
+  "directories": [
+    {
+      "type": "folder",
+      "name": "Anime",
+      "path": "/data/Media-Server/Anime/",
+      "size": 0,
+      "lastModified": "2026-11-18T01:45:09Z"
+    },
+    {
+      "type": "folder",
+      "name": "Kids",
+      "path": "/data/Media-Server/Kids/",
+      "size": 0,
+      "lastModified": "2026-06-20T01:39:49Z"
+    },
+    {
+      "type": "folder",
+      "name": "Movies",
+      "path": "/data/Media-Server/Movies/",
+      "size": 0,
+      "lastModified": "2026-05-08T00:40:16Z"
+    },
+    {
+      "type": "folder",
+      "name": "Music",
+      "path": "/data/Media-Server/Music/",
+      "size": 0,
+      "lastModified": "2026-06-19T09:14:35Z"
+    },
+    {
+      "type": "folder",
+      "name": "SABNZBD",
+      "path": "/data/Media-Server/SABNZBD/",
+      "size": 0,
+      "lastModified": "2026-05-08T00:40:16Z"
+    },
+    {
+      "type": "folder",
+      "name": "Shows",
+      "path": "/data/Media-Server/Shows/",
+      "size": 0,
+      "lastModified": "2026-05-08T00:40:16Z"
+    }
+  ],
+  "files": []
+}

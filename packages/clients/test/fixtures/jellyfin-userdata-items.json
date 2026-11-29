@@ -1,0 +1,15 @@
+{
+  "Items": [
+    { "Id": "m1", "Type": "Movie", "Name": "Title A", "Path": "/media/movies/Title A (2000)/Title A (2000).mkv", "ProviderIds": { "Tmdb": "1001", "Imdb": "tt0000001" },
+      "UserData": { "PlaybackPositionTicks": 0, "PlayCount": 2, "IsFavorite": true, "Played": true, "LastPlayedDate": "2026-11-01T20:00:00.0000000Z" } },
+    { "Id": "m2", "Type": "Movie", "Name": "Title B", "Path": "/media/movies/Title B (2001)/Title B (2001).mkv", "ProviderIds": { "Tmdb": "1002" },
+      "UserData": { "PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": false, "Played": false } },
+    { "Id": "m3", "Type": "Movie", "Name": "Title C", "Path": "/media/movies/Title C (2002)/Title C (2002).mkv", "ProviderIds": { "Tmdb": "1003" },
+      "UserData": { "PlaybackPositionTicks": 90000000, "PlayCount": 0, "IsFavorite": false, "Played": false } },
+    { "Id": "e1", "Type": "Episode", "Name": "Title D", "SeriesId": "s1", "ParentIndexNumber": 2, "IndexNumber": 5, "Path": "/media/tv/Title E (2010)/Season 02/Title E - S02E05.mkv", "ProviderIds": {},
+      "UserData": { "PlaybackPositionTicks": 0, "PlayCount": 1, "IsFavorite": false, "Played": true, "LastPlayedDate": "2026-11-02T21:00:00.0000000Z" } },
+    { "Id": "e2", "Type": "Episode", "Name": "Title F", "SeriesId": "s2", "ParentIndexNumber": 1, "IndexNumber": 1, "Path": "/media/tv/Title G (2011)/Season 01/Title G - S01E01.mkv", "ProviderIds": {},
+      "UserData": { "PlaybackPositionTicks": 0, "PlayCount": 1, "IsFavorite": false, "Played": true } }
+  ],
+  "TotalRecordCount": 5
+}

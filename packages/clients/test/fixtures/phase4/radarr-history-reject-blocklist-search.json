@@ -1,0 +1,112 @@
+[
+ {
+  "movieId": 944,
+  "sourceTitle": "Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:22:25Z",
+  "downloadId": "286872a7-6757-4739-8fbb-9c9b0ad20e0b",
+  "eventType": "downloadFailed",
+  "data": {
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "message": "Manually marked as failed",
+   "releaseGroup": "BRIGTEST",
+   "size": "210042402",
+   "indexer": "brigarr-test"
+  },
+  "id": 4837
+ },
+ {
+  "movieId": 944,
+  "sourceTitle": "Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 1,
+    "name": "English"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 2,
+    "name": "Brigarr: English audio"
+   },
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 110,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:21:09Z",
+  "downloadId": "286872a7-6757-4739-8fbb-9c9b0ad20e0b",
+  "eventType": "grabbed",
+  "data": {
+   "indexer": "brigarr-test",
+   "nzbInfoUrl": null,
+   "releaseGroup": "BRIGTEST",
+   "age": "0",
+   "ageHours": "6.405697222222223E-05",
+   "ageMinutes": "0.0038437616666666665",
+   "publishedDate": "2026-11-25T09:21:09Z",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "size": "630127206",
+   "downloadUrl": "http://nzb-web:8000/Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "guid": "PUSH-http://nzb-web:8000/Once.Were.Warriors.Where.Are.They.Now.2014.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "tmdbId": "0",
+   "imdbId": "0",
+   "protocol": "1",
+   "customFormatScore": "110",
+   "movieMatchType": "Title",
+   "releaseSource": "ReleasePush",
+   "indexerFlags": "0",
+   "indexerId": "0"
+  },
+  "id": 4834
+ }
+]

@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "outDir": "dist/types-web", "rootDir": "../..", "jsx": "react-jsx", "lib": ["ES2022", "DOM", "DOM.Iterable"] }, "include": ["src/web", "test/web"], "references": [{ "path": "../../packages/contracts" }, { "path": "../../packages/ui" }] }

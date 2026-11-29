@@ -1,0 +1,34 @@
+{
+ "name": "ManualImport",
+ "importMode": "move",
+ "files": [
+  {
+   "path": "/data3/SABNZBD/held/7c6c5e78-1a79-41c7-953e-6774e2093537/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST/Hellsing.Ultimate.Abridged.S01E04.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.mkv",
+   "quality": {
+    "quality": {
+     "id": 3,
+     "name": "WEBDL-1080p",
+     "source": "web",
+     "resolution": 1080
+    },
+    "revision": {
+     "version": 1,
+     "real": 0,
+     "isRepack": false
+    }
+   },
+   "languages": [
+    {
+     "id": 1,
+     "name": "English"
+    }
+   ],
+   "releaseGroup": "BRIGTEST",
+   "downloadId": "7c6c5e78-1a79-41c7-953e-6774e2093537",
+   "seriesId": 125,
+   "episodeIds": [
+    10929
+   ]
+  }
+ ]
+}

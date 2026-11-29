@@ -1,0 +1,29 @@
+{
+  "name": "Backup",
+  "commandName": "Backup",
+  "body": {
+    "sendUpdatesToClient": false,
+    "updateScheduledTask": true,
+    "requiresDiskAccess": true,
+    "isExclusive": false,
+    "isLongRunning": false,
+    "name": "Backup",
+    "lastExecutionTime": "2026-11-23T03:29:34Z",
+    "lastStartTime": "2026-11-23T03:29:34Z",
+    "trigger": "manual",
+    "suppressMessages": false
+  },
+  "priority": "high",
+  "status": "completed",
+  "result": "successful",
+  "queued": "2026-11-23T03:31:04Z",
+  "started": "2026-11-23T03:31:04Z",
+  "ended": "2026-11-23T03:31:04Z",
+  "duration": "00:00:00.0057405",
+  "trigger": "manual",
+  "stateChangeTime": "2026-11-23T03:31:04Z",
+  "sendUpdatesToClient": false,
+  "updateScheduledTask": true,
+  "lastExecutionTime": "2026-11-23T03:29:34Z",
+  "id": 1234
+}

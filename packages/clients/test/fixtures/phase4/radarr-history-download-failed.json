@@ -1,0 +1,104 @@
+[
+ {
+  "movieId": 91,
+  "sourceTitle": "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 8,
+    "name": "Japanese"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 10,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:05:22Z",
+  "downloadId": "48e4e4f0-5faa-4ebe-a06a-4ad0731f97cc",
+  "eventType": "downloadFailed",
+  "data": {
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "message": "Exit(1): p2 fail exit 1 ",
+   "releaseGroup": "BRIGTEST",
+   "size": "210042402",
+   "indexer": "brigarr-test"
+  },
+  "id": 4831
+ },
+ {
+  "movieId": 91,
+  "sourceTitle": "The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST",
+  "languages": [
+   {
+    "id": 8,
+    "name": "Japanese"
+   }
+  ],
+  "quality": {
+   "quality": {
+    "id": 3,
+    "name": "WEBDL-1080p",
+    "source": "webdl",
+    "resolution": 1080,
+    "modifier": "none"
+   },
+   "revision": {
+    "version": 1,
+    "real": 0,
+    "isRepack": false
+   }
+  },
+  "customFormats": [
+   {
+    "id": 3,
+    "name": "Brigarr: Original language"
+   }
+  ],
+  "customFormatScore": 10,
+  "qualityCutoffNotMet": false,
+  "date": "2026-11-25T09:05:18Z",
+  "downloadId": "48e4e4f0-5faa-4ebe-a06a-4ad0731f97cc",
+  "eventType": "grabbed",
+  "data": {
+   "indexer": "brigarr-test",
+   "nzbInfoUrl": null,
+   "releaseGroup": "BRIGTEST",
+   "age": "0",
+   "ageHours": "0.0001689706388888889",
+   "ageMinutes": "0.010138343333333332",
+   "publishedDate": "2026-11-25T09:05:18Z",
+   "downloadClient": "SABnzbd",
+   "downloadClientName": "sabnzbd-test",
+   "size": "210042402",
+   "downloadUrl": "http://nzb-web:8000/The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "guid": "PUSH-http://nzb-web:8000/The.Fantastic.Adventures.of.Unico.1981.1080p.WEB-DL.AAC2.0.H.264-BRIGTEST.nzb",
+   "tmdbId": "0",
+   "imdbId": "0",
+   "protocol": "1",
+   "customFormatScore": "10",
+   "movieMatchType": "Title",
+   "releaseSource": "ReleasePush",
+   "indexerFlags": "0",
+   "indexerId": "0"
+  },
+  "id": 4830
+ }
+]

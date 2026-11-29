@@ -1,0 +1,8 @@
+node_modules
+dist
+.superpowers/
+*.db
+.env*
+!.env.example
+coverage
+__pycache__/
