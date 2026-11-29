@@ -15,7 +15,7 @@
 
 Brigarr sits on top of **Sonarr, Radarr, Prowlarr, SABnzbd and Jellyfin**, so you and your family never have to open
 them. It keeps your library sorted, checks every download before it reaches the library, and gives your guests one
-friendly site to browse, request and see what's ready — on a phone, a laptop or the TV.
+friendly site to browse, request and see what's ready — on a phone or a laptop.
 
 It doesn't replace your apps: they keep doing the work. Brigarr shows every change it wants to make first, backs the
 app up, and only then makes it.
@@ -36,7 +36,7 @@ app up, and only then makes it.
 - Sign in with their **Jellyfin** account; browse what's popular, search everything, see cast and trailers.
 - **Request** a movie or show and follow it to "Ready to watch"; email when it's ready (optional).
 - **Kid accounts** only ever see kid-safe titles. Invite links make new Jellyfin accounts.
-- Works as an app on a phone ("Add to home screen") and on a TV.
+- Works as an app on a phone ("Add to home screen").
 
 ## Screenshots
 
