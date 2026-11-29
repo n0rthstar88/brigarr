@@ -24,6 +24,8 @@ export interface GuestRequestsDeps {
     /** Title facts for a request, or null when this viewer may not see it (6a limits). */
     requestInfo(v: Viewer, kind: 'movie' | 'show', id: number): Promise<{ title: string; poster: string | null; available: boolean; rating: string | null } | null>;
     watchUrl(v: Viewer, kind: 'movie' | 'show', id: number): Promise<string | null>;
+    /** Drop the remembered "what's in Jellyfin" answers (a request just became ready). */
+    forgetVisible?(): void;
   };
   uuid?: () => string;
   now?: () => Date;
@@ -148,6 +150,8 @@ export function createGuestRequests(deps: GuestRequestsDeps) {
       for (const c of a.changes) apply(c);
       db.prepare("INSERT INTO meta (key, value) VALUES ('cursor', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(a.cursor));
     })();
+    // Clean run: the title page said "Ready to watch" and "Not in the library yet" for up to 10 minutes after an import.
+    if (a.changes.some((c) => c.state === 'ready' || c.state === 'partly')) deps.catalog.forgetVisible?.();
   }
 
   async function mine(v: Viewer): Promise<GuestRequest[]> {

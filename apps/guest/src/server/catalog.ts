@@ -36,6 +36,7 @@ const LIST_MS = 3_600_000;
 const DETAILS_MS = 86_400_000;
 const RATING_MS = 7 * 86_400_000;
 const VISIBLE_MS = 10 * 60_000;
+const VISIBLE_SHORT_MS = 30_000;
 /** When Jellyfin fails, members (who only need "available") keep the last answer this long; kids fail closed. */
 const VISIBLE_STALE_MS = 3_600_000;
 const TVDB_MS = 30 * 86_400_000;
@@ -52,6 +53,8 @@ export function createCatalog(deps: CatalogDeps) {
   const { db, tmdb, jellyfin } = deps;
   const now = deps.now ?? Date.now;
   const visibleCache = new Map<string, { at: number; ids: VisibleIds }>();
+  // After a request became ready, keep Jellyfin's answer only briefly for a while (it may still be importing).
+  let shortUntil = 0;
   const inFlight = new Map<string, Promise<VisibleIds>>();
   const img = (size: string, path: string | null, k: string, id: number): string | null =>
     (path ? `/img/${size}${path}?k=${k}&id=${id}&s=${signImage(deps.cfg.imageKey, size, path, k, id)}` : null);
@@ -105,7 +108,7 @@ export function createCatalog(deps: CatalogDeps) {
   /** One Jellyfin lookup per key at a time, shared by every row of a page; members get the last answer if Jellyfin fails. */
   async function memo(k: string, fn: () => Promise<VisibleIds>, staleOk: boolean): Promise<VisibleIds> {
     const hit = visibleCache.get(k);
-    if (hit && now() - hit.at < VISIBLE_MS) return hit.ids;
+    if (hit && now() - hit.at < (now() < shortUntil ? VISIBLE_SHORT_MS : VISIBLE_MS)) return hit.ids;
     let p = inFlight.get(k);
     if (!p) {
       p = fn().then(withTvdb).finally(() => inFlight.delete(k));
@@ -265,7 +268,10 @@ export function createCatalog(deps: CatalogDeps) {
     }
   }
 
-  return { home, search, title, person, allowedImage, requestInfo, watchUrl };
+  /** Clean run: a request just became ready, so what Jellyfin has changed; the next page asks it again. */
+  function forgetVisible(): void { visibleCache.clear(); shortUntil = now() + 5 * 60_000; }
+
+  return { home, search, title, person, allowedImage, requestInfo, watchUrl, forgetVisible };
 }
 
 export type Catalog = ReturnType<typeof createCatalog>;

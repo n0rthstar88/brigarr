@@ -8,14 +8,14 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-5b8cff"></a>
-  <img alt="Version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-7c6cf6">
+  <img alt="Version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-7c6cf6">
   <img alt="Usenet" src="https://img.shields.io/badge/downloads-Usenet-26307a">
   <img alt="Docker Compose" src="https://img.shields.io/badge/runs%20on-Docker%20Compose-1d2459">
 </p>
 
 Brigarr sits on top of **Sonarr, Radarr, Prowlarr, SABnzbd and Jellyfin**, so you and your family never have to open
 them. It keeps your library sorted, checks every download before it reaches the library, and gives your guests one
-friendly site to browse, request and see what's ready — on a phone or a laptop.
+friendly site to browse, request and see what's ready — on a phone, a laptop or the TV.
 
 It doesn't replace your apps: they keep doing the work. Brigarr shows every change it wants to make first, backs the
 app up, and only then makes it.
@@ -36,7 +36,7 @@ app up, and only then makes it.
 - Sign in with their **Jellyfin** account; browse what's popular, search everything, see cast and trailers.
 - **Request** a movie or show and follow it to "Ready to watch"; email when it's ready (optional).
 - **Kid accounts** only ever see kid-safe titles. Invite links make new Jellyfin accounts.
-- Works as an app on a phone ("Add to home screen").
+- Works as an app on a phone ("Add to home screen") and on a TV.
 
 ## Screenshots
 

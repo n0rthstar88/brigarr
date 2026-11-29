@@ -33,10 +33,12 @@ function world() {
       return { title: t.title, poster: t.poster, available: t.available, rating: t.rating };
     },
     watchUrl: async () => null,
+    forgetVisible: () => { counts.forgot++; },
   };
+  const counts = { forgot: 0 };
   let n = 0;
   const reqs = createGuestRequests({ db: openGuestDb(':memory:'), admin, catalog, uuid: () => `7379aba1-3001-4093-b308-${String(++n).padStart(12, '0')}`, now: () => new Date('2026-11-26T12:00:00Z') });
-  return { reqs, admin, sent, decided };
+  return { reqs, admin, sent, decided, get forgot() { return counts.forgot; } };
 }
 const change = (o: Partial<RequestChange>): RequestChange => ({
   adminId: 101, guestRequestId: '7379aba1-3001-4093-b308-000000000001', kind: 'movie', tmdbId: 2, title: 'Toy Story', seasons: null,
@@ -119,6 +121,17 @@ describe('guest requests', () => {
     await w.reqs.pollChanges();
     expect((await w.reqs.mine(emily))[0]!.state).toBe('ready');
     expect((await w.reqs.mine(ben))[0]!.state).toBe('ready');
+  });
+
+  it('clean run: a request reaching ready makes the catalog ask Jellyfin again (not 10 minutes later)', async () => {
+    const w = world();
+    await w.reqs.create(emily, { kind: 'movie', tmdbId: 2 });
+    w.admin.feed.push(change({ state: 'downloading' }));
+    await w.reqs.pollChanges();
+    expect(w.forgot).toBe(0);
+    w.admin.feed.push(change({ state: 'ready' }));
+    await w.reqs.pollChanges();
+    expect(w.forgot).toBe(1);
   });
 
   it('progress and time left reach the guest', async () => {

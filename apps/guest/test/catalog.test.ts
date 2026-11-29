@@ -155,6 +155,25 @@ describe('review fixes', () => {
     expect(kidRows.every((r) => r.items.length === 0)).toBe(true);
   });
 
+  it('clean run: forgetVisible makes the next page ask Jellyfin again', async () => {
+    const w = world();
+    await w.cat.home(kid);
+    await w.cat.home(kid);
+    expect(w.calls.filter((x) => x === 'visible:u-kids')).toHaveLength(1);
+    w.cat.forgetVisible();
+    await w.cat.home(kid);
+    expect(w.calls.filter((x) => x === 'visible:u-kids')).toHaveLength(2);
+    // Jellyfin may finish the import a moment after "ready": for 5 minutes the answer is kept 30 s, not 10 minutes.
+    w.clock.t += 31_000;
+    await w.cat.home(kid);
+    expect(w.calls.filter((x) => x === 'visible:u-kids')).toHaveLength(3);
+    w.clock.t += 6 * 60_000;
+    await w.cat.home(kid);
+    w.clock.t += 31_000;
+    await w.cat.home(kid);
+    expect(w.calls.filter((x) => x === 'visible:u-kids')).toHaveLength(3); // back to 10 minutes: still the same answer
+  });
+
   it('one Jellyfin lookup is shared by all the rows of a page', async () => {
     const w = world();
     await w.cat.home(kid);
