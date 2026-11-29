@@ -15,7 +15,7 @@
 
 Brigarr sits on top of **Sonarr, Radarr, Prowlarr, SABnzbd and Jellyfin**, so you and your family never have to open
 them. It keeps your library sorted, checks every download before it reaches the library, and gives your guests one
-friendly site to browse, request and see what's ready — on a phone, a laptop.
+friendly site to browse, request and see what's ready — on a phone or a laptop.
 
 It doesn't replace your apps: they keep doing the work. Brigarr shows every change it wants to make first, backs the
 app up, and only then makes it.
