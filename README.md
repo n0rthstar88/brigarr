@@ -36,7 +36,7 @@ app up, and only then makes it.
 - Sign in with their **Jellyfin** account; browse what's popular, search everything, see cast and trailers.
 - **Request** a movie or show and follow it to "Ready to watch"; email when it's ready (optional).
 - **Kid accounts** only ever see kid-safe titles. Invite links make new Jellyfin accounts.
-- Works as an app on a phone ("Add to home screen") and on a TV.
+- Works as an app on a phone ("Add to home screen").
 
 ## Screenshots
 
