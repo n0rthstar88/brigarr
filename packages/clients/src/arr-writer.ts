@@ -89,7 +89,11 @@ export interface LookupResult {
   raw: Record<string, unknown>;
 }
 
-export interface EpisodeInfo { id: number; season: number; episode: number; absolute: number | null; title?: string | null }
+export interface EpisodeInfo {
+  id: number; season: number; episode: number; absolute: number | null; title?: string | null;
+  /** Sonarr's runtime for this episode (minutes); null when Sonarr has none. */
+  runtimeMin?: number | null;
+}
 export interface ArrFile { id: number; path: string; bytes: number }
 export interface TitleFacts { runtimeMin: number | null; originalLanguage: string | null }
 
@@ -712,6 +716,7 @@ export class ArrWriter {
       out.push({
         id: o.id, season: o.seasonNumber, episode: o.episodeNumber, absolute: typeof o.absoluteEpisodeNumber === 'number' ? o.absoluteEpisodeNumber : null,
         title: str(o.title),
+        runtimeMin: typeof o.runtime === 'number' && o.runtime > 0 ? o.runtime : null,
       });
     }
     return out;

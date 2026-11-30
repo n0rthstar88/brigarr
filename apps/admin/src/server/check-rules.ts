@@ -93,8 +93,11 @@ export function checkFile(file: ProbeFile, exp: Expectation): FileCheck {
     notes.push(videoStream ? 'Video track has no width/height' : 'No video track found');
   }
 
-  // Length: the file's measured duration against runtimeMin x episodes in the file.
-  if (exp.runtimeMin === null || exp.runtimeMin <= 0) {
+  // Length: the file's measured duration against the episodes' own runtimes when known (finales run long), else
+  // runtimeMin x episodes in the file.
+  if (typeof exp.fileRuntimeMin === 'number' && exp.fileRuntimeMin > 0) {
+    base.expectedMin = exp.fileRuntimeMin;
+  } else if (exp.runtimeMin === null || exp.runtimeMin <= 0) {
     notes.push('Sonarr/Radarr has no runtime');
   } else {
     base.expectedMin = exp.runtimeMin * Math.max(1, exp.episodesInFile);

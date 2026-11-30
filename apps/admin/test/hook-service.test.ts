@@ -3,7 +3,7 @@ import { rename as fsRename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { QueueItem } from '@brigarr/clients';
+import type { EpisodeInfo, QueueItem } from '@brigarr/clients';
 import type { ProbeFile, ProbeStream } from '@brigarr/contracts';
 import { openDb } from '../src/server/db';
 import { createDownloadsDb } from '../src/server/downloads-db';
@@ -52,7 +52,7 @@ function queueItem(app: 'sonarr' | 'radarr', downloadId: string): QueueItem {
   return { id: 7, downloadId, title: 'Show.S01E02.1080p-GRP', titleId: 42, episodeIds: [1002], state: 'downloading', status: 'ok', messages: [], outputPath: null };
 }
 
-function setup(opts: { sonarrQueue?: QueueItem[]; radarrQueue?: QueueItem[]; sonarrDown?: boolean; titleDown?: boolean; rename?: (a: string, b: string) => Promise<void> } = {}) {
+function setup(opts: { sonarrQueue?: QueueItem[]; radarrQueue?: QueueItem[]; sonarrDown?: boolean; titleDown?: boolean; rename?: (a: string, b: string) => Promise<void>; episodes?: EpisodeInfo[] | 'down' } = {}) {
   const sleep = vi.fn(async (_ms: number) => {});
   const db = createDownloadsDb(openDb(':memory:'));
   const title = vi.fn(async () => {
@@ -64,6 +64,9 @@ function setup(opts: { sonarrQueue?: QueueItem[]; radarrQueue?: QueueItem[]; son
     sonarr: {
       queue: async () => { if (opts.sonarrDown) throw new Error('sonarr: connect ECONNREFUSED'); return opts.sonarrQueue ?? []; },
       title,
+      ...(opts.episodes === undefined ? {} : {
+        episodes: async (_id: number) => { if (opts.episodes === 'down') throw new Error('sonarr: HTTP 503'); return opts.episodes as EpisodeInfo[]; },
+      }),
     },
     radarr: { queue: async () => opts.radarrQueue ?? [], title: async () => ({ runtimeMin: 100, originalLanguage: 'English' }) },
   };
@@ -262,6 +265,30 @@ describe('hook service', () => {
     expect(files.map((f) => [f.name, f.verdict]).sort()).toEqual([
       ['Show.S01E01.mkv', 'pass'], ['Show.S01E02E03.mkv', 'pass'], ['Show.S01E04.jpn.mkv', 'subbed'],
     ]);
+  });
+
+  // Live 2026-11-29: a finale longer than the series runtime was held for length and grabbed again.
+  const LONG_FINALE: EpisodeInfo[] = [{ id: 1002, season: 1, episode: 2, absolute: null, runtimeMin: 28 }];
+  const finaleProbe = async (path: string): Promise<ProbeFile> =>
+    ({ path, name: path.split('/').pop()!, bytes: 400 * MB, durationSec: 28.5 * 60, streams: [video, audio('eng')] });
+
+  it("a long finale passes against Sonarr's own episode runtime", async () => {
+    const dir = job('Show.S01E02.1080p-GRP', ['Show.S01E02.1080p-GRP.mkv']);
+    probe.mockImplementation(finaleProbe);
+    const { hook } = setup({ sonarrQueue: [queueItem('sonarr', NZO)], episodes: LONG_FINALE });
+    const ev = await hook.evaluate(req(dir));
+    expect(ev.verdict).toBe('pass');
+    expect(ev.files[0]).toMatchObject({ expectedMin: 28, reasons: [] });
+  });
+
+  it('episodes Sonarr cannot list fall back to the series runtime (held for length, as before)', async () => {
+    for (const [i, episodes] of (['down', []] as const).entries()) {
+      const dir = job(`Show.S01E02.1080p-GRP${i}`, ['Show.S01E02.1080p-GRP.mkv']);
+      probe.mockImplementation(finaleProbe);
+      const { hook } = setup({ sonarrQueue: [queueItem('sonarr', NZO)], episodes: episodes === 'down' ? 'down' : [] });
+      const ev = await hook.evaluate(req(dir));
+      expect(ev.files[0]).toMatchObject({ expectedMin: 24, reasons: ['length'] });
+    }
   });
 
   it('a .mpg episode beside a passing .mkv is probed and checked', async () => {

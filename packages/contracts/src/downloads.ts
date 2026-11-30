@@ -26,6 +26,8 @@ export const Expectation = z.object({
   kind: z.enum(['movie', 'episode']),
   runtimeMin: z.number().nullable(),
   episodesInFile: z.number().int(),
+  /** The app's own runtime for the episodes in this file, summed (Sonarr per episode); wins over runtimeMin x episodesInFile. */
+  fileRuntimeMin: z.number().nullable().optional(),
   originalLanguage: z.string().nullable(),
 });
 export type Expectation = z.infer<typeof Expectation>;

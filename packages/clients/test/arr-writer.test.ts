@@ -492,9 +492,9 @@ describe('ArrWriter lookup and add', () => {
   });
 
   it('episodes maps season, episode and absolute number', async () => {
-    const s = setup('sonarr', () => [{ id: 1, seasonNumber: 1, episodeNumber: 2, absoluteEpisodeNumber: 14, title: 'Trigger Warning' }, { id: 2, seasonNumber: 0, episodeNumber: 1 }]);
+    const s = setup('sonarr', () => [{ id: 1, seasonNumber: 1, episodeNumber: 2, absoluteEpisodeNumber: 14, title: 'Trigger Warning', runtime: 57 }, { id: 2, seasonNumber: 0, episodeNumber: 1, runtime: 0 }]);
     expect(await s.writer.episodes(125)).toEqual([
-      { id: 1, season: 1, episode: 2, absolute: 14, title: 'Trigger Warning' }, { id: 2, season: 0, episode: 1, absolute: null, title: null },
+      { id: 1, season: 1, episode: 2, absolute: 14, title: 'Trigger Warning', runtimeMin: 57 }, { id: 2, season: 0, episode: 1, absolute: null, title: null, runtimeMin: null },
     ]);
     expect(s.calls[0]?.path).toBe('/api/v3/episode?seriesId=125');
   });

@@ -14,7 +14,7 @@ import { createDownloadsDb } from './downloads-db';
 import type { FactsService } from './facts-service';
 import { loadLayout } from './folders-plan';
 import { APP_NAME, cleanupHeld, deleteHeldFiles, errText, isInsideHeld, planImport, type App } from './held-files';
-import type { CheckExpectation, HookService } from './hook-service';
+import { runtimeOfEpisodes, type CheckExpectation, type HookService } from './hook-service';
 import type { LibraryService } from './library-service';
 import type { SabRoots } from './probe';
 import type { WorkerLog } from './release-worker';
@@ -430,9 +430,12 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         deps.log.warn({ app, err: errText(e) }, 'import screen: title could not be read');
         throw new ConflictError(`${APP_NAME[app]} could not read that title. Nothing was imported.`);
       }
+      // Sonarr's runtime per episode (finales run long); a failed read only means the series runtime is used.
+      const episodeList = app === 'sonarr' ? await deps.arr.sonarr.episodes(target.id).catch(() => [] as EpisodeInfo[]) : [];
       const exp: CheckExpectation = {
         kind: app === 'sonarr' ? 'episode' : 'movie', facts,
         episodesInFile: (p) => picked.get(resolve(p))?.length || undefined,
+        fileRuntimeMin: (p) => runtimeOfEpisodes(episodeList, picked.get(resolve(p)) ?? []),
       };
       let files: FileCheck[];
       try {

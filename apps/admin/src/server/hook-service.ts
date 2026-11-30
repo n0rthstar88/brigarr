@@ -1,6 +1,6 @@
 import { lstat, mkdir, realpath, rename as fsRename, rmdir } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import type { ArrWriter, QueueItem } from '@brigarr/clients';
+import type { ArrWriter, EpisodeInfo, QueueItem } from '@brigarr/clients';
 import type { Expectation, FileCheck, HeldJob, HeldReason, HookRequest, HookResponse, JobVerdict, ProbeFile } from '@brigarr/contracts';
 import { checkFile, guessEpisodes, isHarmlessName, isJunkName, jobVerdict } from './check-rules';
 import type { DownloadsDb } from './downloads-db';
@@ -41,12 +41,40 @@ export interface CheckExpectation {
   facts: { runtimeMin: number | null; originalLanguage: string | null } | null;
   /** Episodes in one file; default from its name (guessEpisodes), at least 1. */
   episodesInFile?: (path: string, name: string) => number | undefined;
+  /** Sonarr's own runtime for the episodes in one file, summed; undefined falls back to runtimeMin x episodes. */
+  fileRuntimeMin?: (path: string, name: string) => number | undefined;
+}
+
+/** Summed Sonarr runtime of these episodes; undefined unless every one is found with a runtime. */
+export function runtimeOfEpisodes(all: readonly EpisodeInfo[], ids: readonly number[]): number | undefined {
+  if (ids.length === 0) return undefined;
+  let total = 0;
+  for (const id of ids) {
+    const r = all.find((e) => e.id === id)?.runtimeMin;
+    if (typeof r !== 'number' || r <= 0) return undefined;
+    total += r;
+  }
+  return total;
+}
+
+/** The same, for a file name's SxxEyy guess (no season, or an episode Sonarr doesn't list: undefined). */
+export function runtimeFromName(all: readonly EpisodeInfo[], name: string): number | undefined {
+  const g = guessEpisodes(name);
+  if (g.season === null || g.episodes.length === 0) return undefined;
+  const ids: number[] = [];
+  for (const n of g.episodes) {
+    const e = all.find((x) => x.season === g.season && x.episode === n);
+    if (!e) return undefined;
+    ids.push(e.id);
+  }
+  return runtimeOfEpisodes(all, ids);
 }
 
 export interface HookServiceDeps {
   db: DownloadsDb;
   probe: (path: string) => Promise<ProbeFile>;
-  arr: Record<App, Pick<ArrWriter, 'queue' | 'title'>>;
+  /** `episodes` (Sonarr) gives per-episode runtimes; without it the series runtime is used. */
+  arr: Record<App, Pick<ArrWriter, 'queue' | 'title'> & Partial<Pick<ArrWriter, 'episodes'>>>;
   roots: SabRoots;
   /** Same-drive rename only; never copy + delete. */
   rename?: (from: string, to: string) => Promise<void>;
@@ -156,7 +184,10 @@ export function createHookService(deps: HookServiceDeps): HookService {
   /** Every entry of the job through the check rules (R16). All but known side files and junk are probed; a probe failure holds the file. */
   async function checkAll(loc: Located, app: App, titleId: number): Promise<FileCheck[]> {
     const facts = await deps.arr[app].title(titleId);
-    return checkEntries(loc, { kind: app === 'sonarr' ? 'episode' : 'movie', facts });
+    if (app !== 'sonarr') return checkEntries(loc, { kind: 'movie', facts });
+    // Per-episode runtimes when Sonarr gives them; a failed read only means the series runtime is used.
+    const list = await deps.arr.sonarr.episodes?.(titleId).catch(() => [] as EpisodeInfo[]) ?? [];
+    return checkEntries(loc, { kind: 'episode', facts, fileRuntimeMin: (_p, name) => runtimeFromName(list, name) });
   }
 
   async function checkEntries(loc: Located, want: CheckExpectation): Promise<FileCheck[]> {
@@ -166,6 +197,7 @@ export function createHookService(deps: HookServiceDeps): HookService {
         kind: want.kind,
         runtimeMin: want.facts?.runtimeMin ?? null,
         episodesInFile: want.kind === 'episode' ? want.episodesInFile?.(f.path, f.name) || guessEpisodes(f.name).episodes.length || 1 : 1,
+        fileRuntimeMin: want.kind === 'episode' ? want.fileRuntimeMin?.(f.path, f.name) ?? null : null,
         originalLanguage: want.facts?.originalLanguage ?? null,
       };
       const stub: ProbeFile = { path: f.path, name: f.name, bytes: f.bytes, durationSec: null, streams: [] };

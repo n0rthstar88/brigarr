@@ -295,3 +295,24 @@ describe('guessEpisodes', () => {
     expect(guessEpisodes('Some.Movie.2019.1920x1080.x264')).toEqual({ season: null, episodes: [], absolute: null });
   });
 });
+
+describe('checkFile length with the episode runtime', () => {
+  // Live 2026-11-29: The Punisher S02E13 runs 57.7 min, series runtime 52, Sonarr's own episode runtime 57.
+  const finale = file([video(), audio('eng')], { durationSec: 57.7 * 60 });
+  it('the series runtime alone holds a long finale for length', () => {
+    expect(checkFile(finale, exp({ runtimeMin: 52, originalLanguage: 'English' })).reasons).toEqual(['length']);
+  });
+  it('the episode runtime wins over the series runtime', () => {
+    const r = checkFile(finale, exp({ runtimeMin: 52, fileRuntimeMin: 57, originalLanguage: 'English' }));
+    expect(r.reasons).toEqual([]);
+    expect(r.expectedMin).toBe(57);
+  });
+  it('a null or zero episode runtime falls back to the series runtime', () => {
+    for (const fileRuntimeMin of [null, 0]) {
+      expect(checkFile(finale, exp({ runtimeMin: 52, fileRuntimeMin, originalLanguage: 'English' })).expectedMin).toBe(52);
+    }
+  });
+  it('a wrong episode runtime still holds', () => {
+    expect(checkFile(finale, exp({ runtimeMin: 52, fileRuntimeMin: 30, originalLanguage: 'English' })).reasons).toEqual(['length']);
+  });
+});
