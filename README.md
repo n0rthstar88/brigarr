@@ -9,13 +9,14 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b8cff"></a>
   <img alt="Version 0.16.5" src="https://img.shields.io/badge/version-0.16.5-7c6cf6">
-  <img alt="Usenet" src="https://img.shields.io/badge/downloads-Usenet-26307a">
+  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20own%20library-26307a">
   <img alt="Docker Compose" src="https://img.shields.io/badge/runs%20on-Docker%20Compose-1d2459">
 </p>
 
-Brigarr sits on top of **Sonarr, Radarr, Prowlarr, SABnzbd and Jellyfin**, so you and your family never have to open
-them. It keeps your library sorted, checks every download before it reaches the library, and gives your guests one
-friendly site to browse, request and see what's ready — on a phone or a laptop.
+Brigarr is a self-hosted manager for your **home media library**. It sits on top of **Sonarr, Radarr, Prowlarr,
+SABnzbd and Jellyfin**, so you and your family never have to open them. It keeps your library sorted, checks every new
+file before it's added, and gives your family one friendly site to browse the library, ask for a title and see what's
+ready — on a phone or a laptop.
 
 It doesn't replace your apps: they keep doing the work. Brigarr shows every change it wants to make first, backs the
 app up, and only then makes it.
@@ -24,9 +25,9 @@ app up, and only then makes it.
 
 **For you (the admin site)**
 - **One library** across Sonarr and Radarr, sorted into Movies, Shows, Anime and Kids sections on every drive.
-- **Requests** from your guests: approve, decline, or let trusted people's requests through on their own.
-- **Downloads checked before import**: the wrong language, a fake or a sample never reaches the library; anything odd
-  waits under *Held copies* for your yes.
+- **Requests** from your family: approve, decline, or let trusted people's requests through on their own.
+- **New files checked before they're added**: the wrong language, a broken file or a sample never reaches the library;
+  anything odd waits under *Held copies* for your yes.
 - **Problems**: a nightly check finds duplicates, titles in the wrong place, missing files and Jellyfin mix-ups, with a
   fix you can preview.
 - **Settings in one place**: indexers (through Prowlarr), Usenet providers (in SABnzbd), quality rules (TRaSH-based),
@@ -67,10 +68,16 @@ app), your apps, your Usenet provider and indexers, drives and folders, quality 
 
 <p align="center"><img src="docs/media/clip-review-apply.webp" alt="Review and apply: backups first, then each change" width="100%"><br><em>Step 10: backups first, then each change, ticked off one by one</em></p>
 
+## Your media, your responsibility
+
+Brigarr organizes and checks media; it doesn't search for, host or provide any. It ships with no indexers, providers
+or content, and it only works through the apps and services you set up yourself. Use it only with media you own or
+have the right to use, and follow the laws where you live.
+
 ## Install
 
-You need a Linux machine with **Docker** and **Docker Compose v2**, plus `python3` and `openssl`. Brigarr is for
-**Usenet**: you need a Usenet provider and at least one indexer. Torrents aren't supported yet.
+You need a Linux machine with **Docker** and **Docker Compose v2**, plus `python3` and `openssl`. Brigarr works
+through **SABnzbd**, so you bring your own provider and indexers (see above). Torrent clients aren't supported yet.
 
 ```sh
 git clone https://github.com/n0rthstar88/brigarr.git
