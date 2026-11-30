@@ -450,8 +450,18 @@ export class ArrWriter {
     };
   }
 
-  async removeFromQueue(id: number, o: { blocklist: boolean; search: boolean }): Promise<void> {
-    await this.write('DELETE', `/api/v3/queue/${id}?removeFromClient=true&blocklist=${o.blocklist}&skipRedownload=${!o.search}`);
+  /**
+   * Removes a queue item. True when removed; false when the app answered 404 because the item was already gone (the
+   * app drops a download it marked failed), which callers treat as done.
+   */
+  async removeFromQueue(id: number, o: { blocklist: boolean; search: boolean }): Promise<boolean> {
+    try {
+      await this.write('DELETE', `/api/v3/queue/${id}?removeFromClient=true&blocklist=${o.blocklist}&skipRedownload=${!o.search}`);
+      return true;
+    } catch (e: unknown) {
+      if (e instanceof ClientError && e.status === 404) return false;
+      throw e;
+    }
   }
 
   /**

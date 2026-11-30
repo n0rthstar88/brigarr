@@ -62,7 +62,7 @@ function setup(opts: Opts = {}) {
       opts.candidates ? opts.candidates() : NAMES.map((n, i) => candidate(n, i)).filter((c) => existsSync(c.path))),
     // As the app does in move mode: the files leave the held folder.
     manualImport: vi.fn(async (files: ManualImportFile[]) => { for (const f of files) unlinkSync(f.path); }),
-    removeFromQueue: vi.fn(async (_id: number, _o: { blocklist: boolean; search: boolean }) => {}),
+    removeFromQueue: vi.fn(async (_id: number, _o: { blocklist: boolean; search: boolean }) => true),
     tags: vi.fn(async () => opts.tags ?? [{ id: 3, label: 'keep' }]),
     createTag: vi.fn(async (label: string) => ({ id: 9, label })),
     edit: vi.fn(async () => {}),
@@ -170,6 +170,16 @@ describe('held service decide', () => {
     expect(res.status).toBe('deleted');
     expect(res.files.map((f) => f.decision)).toEqual(['rejected', 'rejected', 'rejected', 'rejected', 'none']);
     expect(logRows(s.raw).map((r) => r.action)).toEqual(['downloads.reject', 'downloads.block-release']);
+  });
+
+  it('reject finishes when the app already dropped the queue item (removeFromQueue answers false)', async () => {
+    const s = setup();
+    s.arr.sonarr.removeFromQueue.mockResolvedValueOnce(false);
+    const row = job(s.db, NAMES.map((n) => file(n)));
+    const res = await s.held.decide(row.id, body({ reject: NAMES.map(p) }), JAMES);
+    expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: false, search: false });
+    expect(res).toMatchObject({ status: 'deleted', queueId: null, wouldAutoDelete: false });
+    for (const n of NAMES) expect(existsSync(p(n))).toBe(false);
   });
 
   it('reject with pickMyself blocklists without search', async () => {

@@ -85,7 +85,7 @@ async function setup(opts: Opts = {}) {
       return readdirSync(q.folder).map((n) => candidate(join(q.folder, n), q.titleId));
     }),
     manualImport: vi.fn(async (files: ManualImportFile[]) => { for (const f of files) unlinkSync(f.path); }),
-    removeFromQueue: vi.fn(async (_id: number, _o: { blocklist: boolean; search: boolean }) => {}),
+    removeFromQueue: vi.fn(async (_id: number, _o: { blocklist: boolean; search: boolean }) => true),
     lookup: vi.fn(async (_term: string) => (app === 'sonarr' ? opts.sonarrLookup ?? [] : opts.radarrLookup ?? [])),
     addTitle: vi.fn(async (_r: LookupResult, _o: { rootFolderPath: string; qualityProfileId: number }) => 900),
     episodes: vi.fn(async (_id: number) => EPISODES),

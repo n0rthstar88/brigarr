@@ -397,6 +397,15 @@ describe('ArrWriter queue', () => {
       ['DELETE', '/api/v3/queue/9?removeFromClient=true&blocklist=false&skipRedownload=true'],
     ]);
   });
+
+  it('removeFromQueue treats a 404 as already gone (the app dropped it after a failed download)', async () => {
+    const s = setup('sonarr', () => new Response('', { status: 404 }));
+    await expect(s.writer.removeFromQueue(1077928865, { blocklist: false, search: false })).resolves.toBe(false);
+    const ok = setup('sonarr', () => null);
+    await expect(ok.writer.removeFromQueue(7, { blocklist: false, search: false })).resolves.toBe(true);
+    const broken = setup('sonarr', () => new Response('', { status: 500 }));
+    await expect(broken.writer.removeFromQueue(7, { blocklist: false, search: false })).rejects.toThrow('HTTP 500');
+  });
 });
 
 describe('ArrWriter manual import', () => {

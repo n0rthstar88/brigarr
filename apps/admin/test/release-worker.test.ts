@@ -86,7 +86,7 @@ function setup(opts: Opts = {}) {
     manualImportCandidates: vi.fn(async (q: { folder: string }) => (opts.candidates ? opts.candidates(q.folder) : [])),
     // As the app does in move mode: the files leave the held folder.
     manualImport: vi.fn(async (files: ManualImportFile[]) => { for (const f of files) unlinkSync(f.path); }),
-    removeFromQueue: vi.fn(async () => {}),
+    removeFromQueue: vi.fn(async () => true),
     queue,
   });
   const arr = { sonarr: mk(), radarr: mk() };

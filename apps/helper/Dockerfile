@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @brigarr/helper build
 
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.16.2
+ARG APP_VERSION=0.16.3
 ENV NODE_ENV=production APP_VERSION=${APP_VERSION} HELPER_PORT=8791 HELPER_BACKUP_DIR=/backups
 WORKDIR /app
 COPY --from=build --chown=0:0 /src/apps/helper/dist/main.js /app/main.js
