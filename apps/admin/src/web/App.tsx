@@ -24,11 +24,27 @@ type Page = 'library' | 'users' | 'review' | 'folders' | 'quality' | 'moves' | '
 
 const PAGES: readonly Page[] = ['library', 'users', 'review', 'folders', 'quality', 'moves', 'held-copies', 'import', 'problems', 'requests', 'downloads', 'invites', 'updates', 'settings'];
 
-/** `#/settings/<tab>` (links from Problems and Discord) → the Settings page on that tab. */
-function fromHash(hash: string): { page: Page; tab: SettingsTab } | null {
-  const m = /^#\/settings(?:\/([a-z-]+))?$/.exec(hash);
-  if (!m) return null;
-  return { page: 'settings', tab: isSettingsTab(m[1]) ? m[1] : 'requests' };
+export interface Route { page: Page; tab: SettingsTab; batchId?: number }
+
+/**
+ * The page in the address, so a refresh (or a link) opens it again: `#/<page>`, `#/settings/<tab>` (links from
+ * Problems and Discord), `#/moves/<batch>`. No hash, or one that names no page (the wizard's `#/setup/…`), is null.
+ */
+export function routeFromHash(hash: string): Route | null {
+  const m = /^#\/([a-z-]+)(?:\/([a-z0-9-]+))?$/.exec(hash);
+  if (!m || !(PAGES as readonly string[]).includes(m[1]!)) return null;
+  const page = m[1] as Page;
+  if (page === 'settings') return { page, tab: isSettingsTab(m[2]) ? m[2] : 'requests' };
+  const batchId = page === 'moves' && m[2] !== undefined && /^\d+$/.test(m[2]) ? Number(m[2]) : undefined;
+  return { page, tab: 'requests', ...(batchId !== undefined ? { batchId } : {}) };
+}
+
+/** The address for a page; the library (the start page) keeps a bare address. */
+export function hashFor(r: Route): string {
+  if (r.page === 'library') return '';
+  if (r.page === 'settings') return `#/settings/${r.tab}`;
+  if (r.page === 'moves' && r.batchId !== undefined) return `#/moves/${r.batchId}`;
+  return `#/${r.page}`;
 }
 
 export function App() {
@@ -38,25 +54,30 @@ export function App() {
 }
 
 function MainApp() {
-  const start = fromHash(window.location.hash);
+  const start = routeFromHash(window.location.hash);
   const [page, setPage] = useState<Page>(start?.page ?? 'library');
   const [tab, setTab] = useState<SettingsTab>(start?.tab ?? 'requests');
-  const [batchId, setBatchId] = useState<number | undefined>();
+  const [batchId, setBatchId] = useState<number | undefined>(start?.batchId);
   useEffect(() => {
-    const onHash = () => { const h = fromHash(window.location.hash); if (h) { setPage(h.page); setTab(h.tab); } };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    // Back/forward and links that change the hash: show the page they name; a bare address is the library.
+    const onNav = () => {
+      const h = window.location.hash;
+      if (h.startsWith('#/setup')) return;
+      const r = routeFromHash(h) ?? { page: 'library' as const, tab: 'requests' as const };
+      setPage(r.page); setTab(r.tab); setBatchId(r.batchId);
+    };
+    window.addEventListener('hashchange', onNav);
+    window.addEventListener('popstate', onNav);
+    return () => { window.removeEventListener('hashchange', onNav); window.removeEventListener('popstate', onNav); };
   }, []);
   const go = (id: string, opts?: { batchId?: number; tab?: SettingsTab }) => {
-    setBatchId(opts?.batchId);
     const next = (PAGES as readonly string[]).includes(id) ? (id as Page) : 'library';
-    if (next === 'settings') {
-      const t = opts?.tab ?? 'requests';
-      setTab(t);
-      window.history.replaceState(null, '', `#/settings/${t}`);
-    } else if (window.location.hash.startsWith('#/settings')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
+    const t = next === 'settings' ? opts?.tab ?? 'requests' : tab;
+    const hash = hashFor({ page: next, tab: t, batchId: opts?.batchId });
+    // A new history entry per page, so Back returns to the last one; the same page again adds none.
+    if (hash !== window.location.hash) window.history.pushState(null, '', hash || window.location.pathname + window.location.search);
+    setBatchId(opts?.batchId);
+    setTab(t);
     setPage(next);
   };
   const onTab = (t: SettingsTab) => go('settings', { tab: t });
