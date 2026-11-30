@@ -56,7 +56,11 @@ export interface RequestChange {
   progress: number | null;
   etaSec: number | null;
   reason: string | null;
-  followers: { jellyfinId: string; guestRequestId: string }[];
+  followers: { jellyfinId: string; name: string; guestRequestId: string }[];
+  /** When it was first asked for (Seerr's time for imported history). */
+  createdAt: string;
+  /** Phase 9: brought over from Seerr; the guest creates the row if it has never seen it, and never emails for it. */
+  imported: boolean;
 }
 export interface ChangesAnswer { changes: RequestChange[]; cursor: number }
 

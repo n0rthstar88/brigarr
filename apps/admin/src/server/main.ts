@@ -50,40 +50,7 @@ import { buildStatus, registerStatusRoute } from './status';
 import { readingsFrom } from './alerts/drives';
 import { createInviteService } from './invite-service';
 import { createUpdatesService } from './updates-service';
-
-/** Store key file: the host script mounts it here; STORE_KEY_FILE names another place. */
-const DEFAULT_KEY_FILE = '/run/brigarr-key/store.key';
-
-/**
- * Setup wizard: settings from the store (env imported once), or, with no store key set up at all, the environment
- * only (0.15 behavior). A key file that is configured but missing or wrong locks Brigarr: it never re-creates the store.
- */
-type Boot =
-  | { config: Config; db: ReturnType<typeof openDb>; store: Store | null }
-  | { locked: string; port: number }
-  | { bootstrap: true; db: ReturnType<typeof openDb>; store: Store; env: NodeJS.ProcessEnv };
-
-function startup(): Boot {
-  const env = process.env;
-  const db = openDb(join(env.CONFIG_DIR ?? '/config', 'admin.db'));
-  const keyFile = env.STORE_KEY_FILE ?? DEFAULT_KEY_FILE;
-  if (!env.STORE_KEY_FILE && !existsSync(DEFAULT_KEY_FILE)) {
-    console.log('settings: no store key, so the environment only (the setup wizard is off)');
-    return { config: loadConfig(env), db, store: null };
-  }
-  const store = openStore(db, keyFile);
-  if (store.locked) return { locked: store.reason, port: Number(env.PORT ?? 8790) };
-  const imp = importFromEnv(store, resolveFiles(env));
-  bundledDefaults(store, env);
-  console.log(startLogLine(imp, ignoredEnv(env, store)));
-  const merged = effectiveEnv(env, store);
-  const ready = bootReadiness(merged, createAccounts({ db, store }).count() > 0);
-  if (ready.mode === 'bootstrap') {
-    console.log(`setup: not finished (missing ${ready.missing.join(', ')}), starting the setup server`);
-    return { bootstrap: true, db, store, env: merged };
-  }
-  return { config: loadConfig(merged), db, store };
-}
+import { startup, type Boot } from './boot';
 
 /** Locked store: answer health and a plain sentence, change nothing. */
 async function serveLocked(reason: string, port: number): Promise<void> {
@@ -463,7 +430,7 @@ async function main() {
     beats.register('request tracker', 60_000);
     setInterval(() => void tracker.trackOnce().catch((e: unknown) => app.log.error({ err: e instanceof Error ? e.name : 'error' }, 'request tracking failed')).finally(() => beats.beat('request tracker')), 60_000).unref();
     if (config.internalApi) {
-      const internal = await buildInternalApi({ token: config.internalApi.token, ...(store ? { guestSettings: () => guestSettingsAnswer(store.snapshot()) } : {}), requests, ...(invites ? { invites } : {}), log: (line) => app.log.info(line), look: () => look.get(), traffic: (snap) => { guestTraffic = { lastPush: Date.now(), snapshot: snap }; } });
+      const internal = await buildInternalApi({ token: config.internalApi.token, ...(store ? { guestSettings: () => guestSettingsAnswer(store.snapshot()) } : {}), requests, ...(invites ? { invites } : {}), log: (line) => app.log.info(line), look: () => ({ ...look.get(), signin: { title: store?.get('GUEST_SIGNIN_TITLE') ?? '', subtitle: store?.get('GUEST_SIGNIN_SUBTITLE') ?? '', notice: store?.get('GUEST_SIGNIN_NOTICE') ?? '' } }), traffic: (snap) => { guestTraffic = { lastPush: Date.now(), snapshot: snap }; } });
       gateConnections(internal.server, config.internalApi.guestNet, 'only');
       await internal.listen({ host: '0.0.0.0', port: config.internalApi.port });
       app.log.info({ port: config.internalApi.port }, 'internal API for the guest piece listening');

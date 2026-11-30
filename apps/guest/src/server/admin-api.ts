@@ -3,7 +3,7 @@ import type { JoinAdmin } from './join';
 import type { AdminApi } from './requests';
 
 /** The admin piece's internal API (own port and network, shared token). The guest piece's only route to the admin. */
-export function createAdminApi(o: { url: string; token: string; fetchImpl?: typeof fetch }): AdminApi & JoinAdmin & { guide(kind: InviteKind): Promise<GuideInfo>; traffic(s: TrafficSnapshot): Promise<void>; look(): Promise<{ defaultTheme: string }>; guestSettings(): Promise<{ ready: boolean; env: Record<string, string> }> } {
+export function createAdminApi(o: { url: string; token: string; fetchImpl?: typeof fetch }): AdminApi & JoinAdmin & { guide(kind: InviteKind): Promise<GuideInfo>; traffic(s: TrafficSnapshot): Promise<void>; look(): Promise<{ defaultTheme: string; signin?: { title: string; subtitle: string; notice: string } }>; guestSettings(): Promise<{ ready: boolean; env: Record<string, string> }> } {
   const base = o.url.replace(/\/+$/, '');
   async function call<T>(path: string, init?: { method: 'POST'; body: unknown }, timeoutMs = 30_000): Promise<T> {
     let res: Response;
@@ -31,7 +31,7 @@ export function createAdminApi(o: { url: string; token: string; fetchImpl?: type
     // Phase 7c: the per-minute counters for Checkmk (through the admin's status page).
     traffic: async (s: TrafficSnapshot) => { await call<null>('/internal/traffic', { method: 'POST', body: s }); },
     // Phase 8c: the admin's default theme (the guest site's default too).
-    look: () => call<{ defaultTheme: string }>('/internal/look', undefined, 3_000), // polish #5: a page waits at most 3 s
+    look: () => call<{ defaultTheme: string; signin?: { title: string; subtitle: string; notice: string } }>('/internal/look', undefined, 3_000), // polish #5: a page waits at most 3 s
     // Setup wizard: the guest's settings from the admin's store.
     guestSettings: () => call<{ ready: boolean; env: Record<string, string> }>('/internal/guest-settings', undefined, 10_000),
   };

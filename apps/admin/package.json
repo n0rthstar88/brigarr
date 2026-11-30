@@ -1,6 +1,6 @@
 {
   "name": "@brigarr/admin",
-  "version": "0.16.5",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -34,6 +34,6 @@
   "scripts": {
     "build": "vite build && npm run build:server",
     "dev": "vite",
-    "build:server": "esbuild src/server/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/main.js --external:fastify --external:@fastify/* --external:openid-client --external:zod --external:better-sqlite3 --external:discord.js && esbuild src/server/setup-link-cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/setup-link.js --external:better-sqlite3"
+    "build:server": "esbuild src/server/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/main.js --external:fastify --external:@fastify/* --external:openid-client --external:zod --external:better-sqlite3 --external:discord.js && esbuild src/server/setup-link-cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/setup-link.js --external:better-sqlite3 && esbuild src/server/seerr-import-cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/server/seerr-import.js --external:fastify --external:@fastify/* --external:openid-client --external:zod --external:better-sqlite3 --external:discord.js"
   }
 }

@@ -1,7 +1,7 @@
 import { checkPassword, checkUsername, type SessionInfo } from '@brigarr/contracts';
-import { Logo } from '@brigarr/ui';
 import { useEffect, useState } from 'react';
 import { ApiError, join, joinCheck } from '../api';
+import { SignInFrame } from './SignInFrame';
 
 /** Phase 6d: the invite link. Pick a username and password; Brigarr makes the account and signs you in. */
 export function JoinPage(props: { code: string; onJoined(s: SessionInfo): void }) {
@@ -33,8 +33,7 @@ export function JoinPage(props: { code: string; onJoined(s: SessionInfo): void }
     }
   }
   return (
-    <main className="g-signin">
-      <div className="hm-logo"><Logo size={40} /> Brigarr</div>
+    <SignInFrame heading="Join">
       {state === 'checking' ? <p className="hm-muted">Checking your invite…</p> : null}
       {state === 'bad' ? <p role="alert">{message}</p> : null}
       {state === 'ok' ? (
@@ -50,6 +49,6 @@ export function JoinPage(props: { code: string; onJoined(s: SessionInfo): void }
           </form>
         </>
       ) : null}
-    </main>
+    </SignInFrame>
   );
 }

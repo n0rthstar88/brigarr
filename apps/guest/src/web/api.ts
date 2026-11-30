@@ -47,6 +47,8 @@ export const testEmail = () => action<{ ok: true }>('/api/email/test');
 // Phase 8c: color theme (the guest's own, else the site default)
 export interface ThemeChoice { theme: string; mine: boolean }
 export const getTheme = () => call<ThemeChoice>('/api/theme');
+export interface SigninLook { title: string; subtitle: string; notice: string; disclaimer: string }
+export const getSigninLook = () => call<SigninLook>('/api/signin-look');
 export const saveTheme = (theme: string | null) => call<ThemeChoice>('/api/me/theme', { method: 'PUT', headers: { 'X-Brigarr': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ theme }) });
 // 6d: joining by invite
 export const joinCheck = (code: string) => action<{ ok: true; kind: 'regular' | 'kid' } | { ok: false; error: string }>('/api/join/check', { code });

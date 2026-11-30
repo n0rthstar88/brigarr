@@ -210,6 +210,14 @@ export function saveLook(defaultTheme: string): Promise<{ defaultTheme: string }
   return action('/api/settings/look', 'PUT', { defaultTheme });
 }
 
+export interface SigninLookSettings { title: string; subtitle: string; notice: string }
+export function getSigninLook(): Promise<SigninLookSettings> {
+  return call('/api/settings/signin-look');
+}
+export function saveSigninLook(s: SigninLookSettings): Promise<SigninLookSettings> {
+  return action('/api/settings/signin-look', 'PUT', s);
+}
+
 export interface Connection { app: string; address: string | null; keySet: boolean; reachable: boolean; version: string | null; writes: 'on' | 'off' | 'read-only'; offReason: string | null }
 export function getConnections(): Promise<{ apps: Connection[] }> {
   return call('/api/settings/connections');

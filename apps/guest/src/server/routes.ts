@@ -36,6 +36,8 @@ export interface GuestServerDeps {
   notifier?: Pick<Notifier, 'settings' | 'saveSettings' | 'sendTest'>;
   /** Phase 8c: the color theme (the guest's own, else the admin's default). */
   theme?: ThemeStore;
+  /** The sign-in page's name, subtitle and notice (admin Settings → Look) and Jellyfin's login line; public. */
+  signinLook?: () => Promise<{ title: string; subtitle: string; notice: string; disclaimer: string }>;
   /** Signs image URLs (the catalog uses the same key). */
   imageKey: Buffer;
   webDir?: string;
@@ -82,6 +84,8 @@ export async function buildGuestServer(deps: GuestServerDeps) {
   }
 
   app.get('/api/health', async () => ({ ok: true, version: deps.version }));
+  const signinLook = deps.signinLook;
+  app.get('/api/signin-look', async () => (signinLook ? signinLook().catch(() => ({ title: '', subtitle: '', notice: '', disclaimer: '' })) : { title: '', subtitle: '', notice: '', disclaimer: '' }));
 
   // Phase 8c: public, so the sign-in page already wears the admin's default theme.
   const themes = deps.theme;

@@ -3,7 +3,7 @@ import type { LookupResult } from '@brigarr/clients';
 import { describe, expect, it } from 'vitest';
 import { createLock } from '../src/server/apply-service';
 import { openDb } from '../src/server/db';
-import { createRequestService } from '../src/server/request-service';
+import { createRequestService, type ImportedRequest } from '../src/server/request-service';
 import { ALL_WRITES_OFF, ALL_WRITES_ON, type WritesOn } from '../src/server/writes';
 import { james, makeItem } from './helpers';
 
@@ -32,8 +32,9 @@ function world(o: { writes?: WritesOn; section?: TargetSection | null; items?: L
     searchTitle: async (id: number, s?: number[]) => { calls.push(`${app}.searchTitle ${id} ${JSON.stringify(s ?? null)}`); },
     seasonsOf: async (id: number) => state.seasons.get(id) ?? [],
   });
+  const db = openDb(':memory:');
   const svc = createRequestService({
-    db: openDb(':memory:'),
+    db,
     people: { roleOf: async (id: string) => ROLES[id] ?? 'disabled' },
     tmdb: { rating: async (kind, id) => RATINGS[`${kind}:${id}`] ?? null, tvdbFor: async (id) => TVDB[id] ?? null },
     arr: { sonarr: arr('sonarr'), radarr: arr('radarr') },
@@ -44,7 +45,7 @@ function world(o: { writes?: WritesOn; section?: TargetSection | null; items?: L
     writesOn: () => o.writes ?? ALL_WRITES_ON,
     now: () => new Date('2026-11-26T12:00:00Z'),
   });
-  return { svc, calls, state };
+  return { svc, calls, state, db };
 }
 
 const req = (n: number, who: string, o: Partial<NewRequest> = {}): NewRequest => ({ guestRequestId: uuid(n), requester: { jellyfinId: who, name: who.slice(2) }, kind: 'movie', tmdbId: 2, ...o });
@@ -219,5 +220,99 @@ describe('changes feed', () => {
     const next = svc.changes(first.cursor);
     expect(next.changes.map((c) => c.state)).toEqual(['declined']);
     expect(next.changes[0]!.reason).toBe('no');
+  });
+});
+
+describe('importing Seerr history', () => {
+  const imp = (seerrId: number, who: string, o: Partial<ImportedRequest> = {}): ImportedRequest => ({
+    seerrId, kind: 'movie', tmdbId: 10, tvdbId: null, title: 'Old Movie', year: 1999, seasons: null, state: 'ready', appId: 5,
+    createdAt: '2026-10-0' + String(seerrId) + 'T10:00:00.000Z', requester: { jellyfinId: who, name: who.slice(2) }, ...o,
+  });
+  const seq = (db: ReturnType<typeof openDb>) => (db.prepare('SELECT n FROM request_seq WHERE id = 1').get() as { n: number }).n;
+
+  it('importRows creates one request per title and followers for the rest', () => {
+    const { svc, db } = world();
+    const res = svc.importRows([imp(2, 'u-ben'), imp(1, 'u-emily')]);
+    expect(res).toEqual({ created: 1, followed: 1, already: 0 });
+    const rows = db.prepare('SELECT * FROM requests').all() as { requester_id: string; imported: number; created_at: string; state: string; app_id: number }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ requester_id: 'u-emily', imported: 1, created_at: '2026-10-01T10:00:00.000Z', state: 'ready', app_id: 5 });
+    const f = db.prepare('SELECT * FROM request_followers').all() as { jellyfin_id: string; guest_request_id: string }[];
+    expect(f.map((x) => x.jellyfin_id)).toEqual(['u-ben']);
+    expect(f[0]!.guest_request_id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('importRows twice changes nothing', () => {
+    const { svc, db } = world();
+    const rows = [imp(1, 'u-emily'), imp(2, 'u-ben')];
+    svc.importRows(rows);
+    const n = seq(db);
+    expect(svc.importRows(rows)).toEqual({ created: 0, followed: 0, already: 2 });
+    expect(seq(db)).toBe(n);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM request_followers').get()).toEqual({ n: 1 });
+  });
+
+  it('importRows merges show seasons', () => {
+    const { svc, db } = world();
+    svc.importRows([imp(1, 'u-emily', { kind: 'show', tmdbId: 1399, tvdbId: 121361, seasons: [1] }), imp(2, 'u-ben', { kind: 'show', tmdbId: 1399, tvdbId: 121361, seasons: [2] })]);
+    expect(db.prepare('SELECT seasons_json FROM requests').get()).toEqual({ seasons_json: '[1,2]' });
+  });
+
+  it('changes() carries createdAt, imported and follower names', async () => {
+    const { svc } = world();
+    svc.importRows([imp(1, 'u-emily'), imp(2, 'u-ben')]);
+    await svc.create(req(9, 'u-emily', { tmdbId: 2 }));
+    const c = svc.changes(0).changes;
+    expect(c[0]).toMatchObject({ imported: true, createdAt: '2026-10-01T10:00:00.000Z', followers: [{ jellyfinId: 'u-ben', name: 'ben' }] });
+    expect(c[0]!.followers[0]!.guestRequestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(c[c.length - 1]).toMatchObject({ imported: false, createdAt: '2026-11-26T12:00:00.000Z' });
+  });
+});
+
+describe('importing Seerr history: review fixes', () => {
+  const imp = (seerrId: number, who: string, o: Partial<ImportedRequest> = {}): ImportedRequest => ({
+    seerrId, kind: 'movie', tmdbId: 10, tvdbId: null, title: 'Old Movie', year: 1999, seasons: null, state: 'ready', appId: 5,
+    createdAt: '2026-10-0' + String(seerrId) + 'T10:00:00.000Z', requester: { jellyfinId: who, name: who.slice(2) }, ...o,
+  });
+
+  it('a later request with a different outcome is its own row, not a follower', () => {
+    const { svc, db } = world();
+    svc.importRows([imp(1, 'u-emily', { state: 'declined' }), imp(2, 'u-ben', { state: 'ready' })]);
+    const rows = db.prepare('SELECT requester_id, state FROM requests ORDER BY id').all();
+    expect(rows).toEqual([{ requester_id: 'u-emily', state: 'declined' }, { requester_id: 'u-ben', state: 'ready' }]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM request_followers').get()).toEqual({ n: 0 });
+  });
+
+  it('open requests group together even when their states differ', () => {
+    const { svc, db } = world();
+    expect(svc.importRows([imp(1, 'u-emily', { state: 'searching' }), imp(2, 'u-ben', { state: 'downloading' })])).toEqual({ created: 1, followed: 1, already: 0 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM requests').get()).toEqual({ n: 1 });
+  });
+
+  it('never attaches Seerr people to requests made live in Brigarr', async () => {
+    const { svc, db } = world();
+    await svc.create(req(9, 'u-emily', { tmdbId: 2 }));
+    svc.importRows([imp(1, 'u-ben', { tmdbId: 2, state: 'requested' })]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM requests').get()).toEqual({ n: 2 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM request_followers').get()).toEqual({ n: 0 });
+  });
+
+  it('imported rows count as searched now, so the tracker does not search them straight away', () => {
+    const { svc, db } = world();
+    svc.importRows([imp(1, 'u-emily', { state: 'searching' })]);
+    expect(db.prepare('SELECT searched_at FROM requests').get()).toEqual({ searched_at: '2026-11-26T12:00:00.000Z' });
+  });
+});
+
+describe('importing Seerr history: Discord', () => {
+  const imp = (seerrId: number, who: string, o: Partial<ImportedRequest> = {}): ImportedRequest => ({
+    seerrId, kind: 'movie', tmdbId: 10 + seerrId, tvdbId: null, title: 'Old', year: 1999, seasons: null, state: 'ready', appId: 5,
+    createdAt: '2026-10-0' + String(seerrId) + 'T10:00:00.000Z', requester: { jellyfinId: who, name: who.slice(2) }, ...o,
+  });
+  it('finished and declined imports count as already announced; waiting and in-progress ones do not', () => {
+    const { svc, db } = world();
+    svc.importRows([imp(1, 'u-emily'), imp(2, 'u-ben', { state: 'declined' }), imp(3, 'u-ben', { state: 'requested' }), imp(4, 'u-ben', { state: 'searching' })]);
+    const posted = db.prepare('SELECT r.state, p.alert FROM discord_posted p JOIN requests r ON r.id = p.request_id ORDER BY r.id').all();
+    expect(posted).toEqual([{ state: 'ready', alert: 'ready' }, { state: 'declined', alert: 'declined' }]);
   });
 });

@@ -37,12 +37,13 @@ function world() {
   };
   const counts = { forgot: 0 };
   let n = 0;
-  const reqs = createGuestRequests({ db: openGuestDb(':memory:'), admin, catalog, uuid: () => `7379aba1-3001-4093-b308-${String(++n).padStart(12, '0')}`, now: () => new Date('2026-11-26T12:00:00Z') });
-  return { reqs, admin, sent, decided, get forgot() { return counts.forgot; } };
+  const db = openGuestDb(':memory:');
+  const reqs = createGuestRequests({ db, admin, catalog, uuid: () => `7379aba1-3001-4093-b308-${String(++n).padStart(12, '0')}`, now: () => new Date('2026-11-26T12:00:00Z') });
+  return { reqs, admin, sent, decided, db, titles, get forgot() { return counts.forgot; } };
 }
 const change = (o: Partial<RequestChange>): RequestChange => ({
   adminId: 101, guestRequestId: '7379aba1-3001-4093-b308-000000000001', kind: 'movie', tmdbId: 2, title: 'Toy Story', seasons: null,
-  requester: { jellyfinId: 'u-emily', name: 'Emily' }, state: 'requested', progress: null, etaSec: null, reason: null, followers: [], ...o,
+  requester: { jellyfinId: 'u-emily', name: 'Emily' }, state: 'requested', progress: null, etaSec: null, reason: null, followers: [], createdAt: '2026-11-26T12:00:00.000Z', imported: false, ...o,
 });
 
 describe('guest requests', () => {
@@ -117,7 +118,7 @@ describe('guest requests', () => {
     await w.reqs.create(emily, { kind: 'movie', tmdbId: 2 });
     w.admin.answer = { adminId: 101, state: 'requested' };
     await w.reqs.create(ben, { kind: 'movie', tmdbId: 2 });
-    w.admin.feed.push(change({ state: 'ready', followers: [{ jellyfinId: 'u-ben', guestRequestId: '7379aba1-3001-4093-b308-000000000002' }] }));
+    w.admin.feed.push(change({ state: 'ready', followers: [{ jellyfinId: 'u-ben', name: 'Ben', guestRequestId: '7379aba1-3001-4093-b308-000000000002' }] }));
     await w.reqs.pollChanges();
     expect((await w.reqs.mine(emily))[0]!.state).toBe('ready');
     expect((await w.reqs.mine(ben))[0]!.state).toBe('ready');
@@ -152,5 +153,68 @@ describe('guest requests', () => {
     await w.reqs.decide(james, 101, { approve: false, reason: 'no' });
     expect(w.decided).toEqual([[101, { approve: false, reason: 'no', by: { jellyfinId: 'u-james' } }]]);
     await expect(w.reqs.decide(emily, 101, { approve: true })).rejects.toThrow('Only');
+  });
+});
+
+describe('imported Seerr history (phase 9)', () => {
+  const G1 = '7379aba1-3001-4093-b308-0000000000a1';
+  const G2 = '7379aba1-3001-4093-b308-0000000000a2';
+  const imported = (o: Partial<RequestChange> = {}) => change({
+    adminId: 501, guestRequestId: G1, imported: true, createdAt: '2026-10-01T10:00:00.000Z', state: 'ready',
+    requester: { jellyfinId: 'u-new', name: 'New' }, followers: [{ jellyfinId: 'u-other', name: 'Other', guestRequestId: G2 }], ...o,
+  });
+  const viewerFor = (db: ReturnType<typeof openGuestDb>, jf: string, role: Viewer['role'] = 'member'): Viewer => {
+    const g = db.prepare('SELECT id, name FROM guests WHERE jellyfin_id = ?').get(jf) as { id: number; name: string };
+    return { guestId: g.id, jellyfinId: jf, name: g.name, role, kidsProfile: false };
+  };
+
+  it('an imported change for an unknown id creates the guest and the row', async () => {
+    const w = world();
+    w.admin.feed.push(imported());
+    await w.reqs.pollChanges();
+    expect((w.db.prepare('SELECT jellyfin_id FROM guests ORDER BY jellyfin_id').all() as { jellyfin_id: string }[]).map((g) => g.jellyfin_id)).toEqual(['u-new', 'u-other']);
+    const rows = w.db.prepare('SELECT id, sent, created_at, notified_state, imported FROM requests ORDER BY id').all();
+    expect(rows).toEqual([
+      { id: G1, sent: 1, created_at: '2026-10-01T10:00:00.000Z', notified_state: 'ready', imported: 1 },
+      { id: G2, sent: 1, created_at: '2026-10-01T10:00:00.000Z', notified_state: 'ready', imported: 1 },
+    ]);
+    expect(w.reqs.toNotify()).toEqual([]);
+    expect((await w.reqs.mine(viewerFor(w.db, 'u-new')))[0]).toMatchObject({ id: G1, state: 'ready', title: 'Toy Story' });
+  });
+
+  it('an imported in-progress row emails once it becomes ready', async () => {
+    const w = world();
+    w.admin.feed.push(imported({ state: 'searching', followers: [] }));
+    await w.reqs.pollChanges();
+    expect(w.reqs.toNotify()).toEqual([]);
+    w.admin.feed.push(imported({ state: 'ready', followers: [] }));
+    await w.reqs.pollChanges();
+    expect(w.reqs.toNotify().map((r) => r.id)).toEqual([G1]);
+  });
+
+  it('a non-imported change for an unknown id is still ignored', async () => {
+    const w = world();
+    w.admin.feed.push(change({ guestRequestId: G1, state: 'ready' }));
+    await w.reqs.pollChanges();
+    expect(w.db.prepare('SELECT COUNT(*) AS n FROM requests').get()).toEqual({ n: 0 });
+  });
+
+  it("a kid viewer doesn't see imported titles the catalog hides", async () => {
+    const w = world();
+    w.admin.feed.push(imported({ requester: { jellyfinId: 'u-kids', name: 'Kids' }, followers: [], tmdbId: 2 }));
+    w.admin.feed.push(imported({ adminId: 502, guestRequestId: G2, requester: { jellyfinId: 'u-kids', name: 'Kids' }, followers: [], tmdbId: 1, title: 'John Wick' }));
+    await w.reqs.pollChanges();
+    const kidView = viewerFor(w.db, 'u-kids', 'kid');
+    w.admin.answer = { adminId: 600, state: 'requested' };
+    await w.reqs.create(kidView, { kind: 'show', tmdbId: 5 });
+    expect((await w.reqs.mine(kidView)).map((r) => r.title).sort()).toEqual(['Bluey', 'Toy Story']);
+  });
+
+  it('mine() fills a missing poster from the catalog', async () => {
+    const w = world();
+    w.admin.feed.push(imported({ followers: [] }));
+    await w.reqs.pollChanges();
+    expect((await w.reqs.mine(viewerFor(w.db, 'u-new')))[0]!.poster).toBe('/img/p');
+    expect(w.db.prepare('SELECT poster FROM requests WHERE id = ?').get(G1)).toEqual({ poster: '/img/p' });
   });
 });

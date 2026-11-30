@@ -1,6 +1,6 @@
 {
   "name": "@brigarr/guest",
-  "version": "0.16.5",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "dependencies": {

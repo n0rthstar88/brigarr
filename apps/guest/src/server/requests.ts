@@ -35,7 +35,7 @@ export interface Approval { adminId: number; kind: 'movie' | 'show'; tmdbId: num
 
 interface Row {
   id: string; guest_id: number; jellyfin_id: string; name: string; limited: number; kind: 'movie' | 'show'; tmdb_id: number; title: string; poster: string | null;
-  seasons_json: string | null; state: RequestState; progress: number | null; eta_sec: number | null; reason: string | null; admin_id: number | null; sent: number; created_at: string; notified_state: string | null;
+  seasons_json: string | null; state: RequestState; progress: number | null; eta_sec: number | null; reason: string | null; admin_id: number | null; sent: number; imported: number; created_at: string; notified_state: string | null;
 }
 
 export function migrateGuestRequests(db: GuestDb): void {
@@ -64,6 +64,9 @@ export function migrateGuestRequests(db: GuestDb): void {
     CREATE TABLE IF NOT EXISTS approvals (admin_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // Phase 9: rows brought over from Seerr.
+  const cols = (db.prepare('PRAGMA table_info(requests)').all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes('imported')) db.exec('ALTER TABLE requests ADD COLUMN imported INTEGER NOT NULL DEFAULT 0');
 }
 
 const OPEN: ReadonlySet<RequestState> = new Set(['requested', 'approved', 'review', 'searching', 'downloading', 'checking', 'finding', 'partly', 'waiting-release']);
@@ -125,7 +128,24 @@ export function createGuestRequests(deps: GuestRequestsDeps) {
     return sending;
   }
 
+  /**
+   * Phase 9: Seerr history this guest piece has never seen. The person may never have signed in here yet: their
+   * guests row is made now (role filled in at their first sign-in). Already told about its current state, so no email.
+   */
+  function adoptImported(c: RequestChange): void {
+    const people = [{ jellyfinId: c.requester.jellyfinId, name: c.requester.name, id: c.guestRequestId }, ...c.followers.map((f) => ({ jellyfinId: f.jellyfinId, name: f.name, id: f.guestRequestId }))];
+    for (const p of people) {
+      if (db.prepare('SELECT 1 FROM requests WHERE id = ?').get(p.id)) continue;
+      db.prepare("INSERT INTO guests (jellyfin_id, name, role, created_at) VALUES (?, ?, 'member', ?) ON CONFLICT(jellyfin_id) DO NOTHING").run(p.jellyfinId, p.name, now().toISOString());
+      const g = db.prepare('SELECT id FROM guests WHERE jellyfin_id = ?').get(p.jellyfinId) as { id: number };
+      db.prepare(`INSERT INTO requests (id, guest_id, jellyfin_id, name, limited, kind, tmdb_id, title, poster, seasons_json, state, sent, imported, created_at, notified_state)
+        VALUES (?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?, 1, 1, ?, ?)`)
+        .run(p.id, g.id, p.jellyfinId, p.name, c.kind, c.tmdbId, c.title, c.seasons === null ? null : JSON.stringify(c.seasons), c.state, c.createdAt, c.state);
+    }
+  }
+
   function apply(c: RequestChange): void {
+    if (c.imported) adoptImported(c);
     const ids = [c.guestRequestId, ...c.followers.map((f) => f.guestRequestId)];
     db.prepare(`UPDATE requests SET state = ?, progress = ?, eta_sec = ?, reason = ?, admin_id = ?, sent = 1 WHERE id IN (${ids.map(() => '?').join(',')})`)
       .run(c.state, c.progress, c.etaSec, c.reason, c.adminId, ...ids);
@@ -156,7 +176,20 @@ export function createGuestRequests(deps: GuestRequestsDeps) {
 
   async function mine(v: Viewer): Promise<GuestRequest[]> {
     const rows = db.prepare('SELECT * FROM requests WHERE guest_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 200').all(v.guestId) as Row[];
-    return Promise.all(rows.map((r) => toGuest(v, r)));
+    const shown: Row[] = [];
+    for (const r of rows) {
+      // Phase 9: imported history has no poster, and kid rules apply to it from day one (the catalog hides what a kid can't see).
+      if (r.imported === 1 && (r.poster === null || isLimited(v))) {
+        const info = await deps.catalog.requestInfo(v, r.kind, r.tmdb_id).catch(() => null);
+        if (!info && isLimited(v)) continue;
+        if (info?.poster && r.poster === null) {
+          db.prepare('UPDATE requests SET poster = ? WHERE id = ?').run(info.poster, r.id);
+          r.poster = info.poster;
+        }
+      }
+      shown.push(r);
+    }
+    return Promise.all(shown.map((r) => toGuest(v, r)));
   }
 
   const canDecide = (v: Viewer) => (v.role === 'owner' || v.role === 'admin') && !v.kidsProfile;

@@ -1,6 +1,6 @@
 import type { QueueItem } from '@brigarr/clients';
 import { describe, expect, it } from 'vitest';
-import { createRequestTracker } from '../src/server/request-tracker';
+import { createRequestTracker, currentState } from '../src/server/request-tracker';
 import type { RequestRow } from '../src/server/request-service';
 import { ALL_WRITES_ON, type WritesOn } from '../src/server/writes';
 import { writesForKind } from '../src/server/stages';
@@ -8,7 +8,7 @@ import { writesForKind } from '../src/server/stages';
 const row = (o: Partial<RequestRow>): RequestRow => ({
   id: 1, guest_request_id: 'g', requester_id: 'u', requester_name: 'n', kind: 'movie', tmdb_id: 1, tvdb_id: null, title: 'Lo', year: 2009,
   seasons_json: null, state: 'searching', progress: null, eta_sec: null, reason: null, app_id: 5, created_at: '', updated_at: '', decided_by: null,
-  searched_at: '2026-11-26T11:00:00.000Z', seq: 1, ...o,
+  searched_at: '2026-11-26T11:00:00.000Z', seq: 1, imported: 0, ...o,
 });
 const q = (o: Partial<QueueItem>): QueueItem => ({ id: 1, downloadId: 'D1', title: 'x', titleId: 5, episodeIds: [], state: 'downloading', status: 'ok', messages: [], outputPath: null, sizeBytes: 1000, leftBytes: 600, etaSec: 300, ...o });
 
@@ -118,5 +118,14 @@ describe('request tracker', () => {
       heldDownloadIds: () => new Set(), writesOn: () => ALL_WRITES_ON, now: () => new Date(),
     });
     await expect(broken.trackOnce()).resolves.toBeUndefined();
+  });
+});
+
+describe('currentState (phase 9: the import asks the same question)', () => {
+  const radarr = (files: unknown[]) => ({ queue: async () => [], files: async () => files, seasonsOf: async () => [], released: async () => true, searchTitle: async () => undefined });
+  const arr = (files: unknown[]) => ({ radarr: radarr(files), sonarr: radarr([]) }) as unknown as Parameters<typeof currentState>[3];
+  it('currentState says ready for a movie with a file and searching without one', async () => {
+    expect(await currentState(row({}), [], new Set(), arr([{ id: 1, path: '/m.mkv', bytes: 1 }]))).toMatchObject({ state: 'ready' });
+    expect(await currentState(row({}), [], new Set(), arr([]))).toMatchObject({ state: 'searching' });
   });
 });

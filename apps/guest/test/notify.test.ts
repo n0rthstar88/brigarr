@@ -22,7 +22,7 @@ function world() {
   const change = (o: Partial<RequestChange>): RequestChange => ({
     adminId: 101, guestRequestId: '7379aba1-3001-4093-b308-000000000001', kind: 'movie', tmdbId: 2, title: 'Toy Story', seasons: null,
     requester: { jellyfinId: 'u-emily', name: 'Emily' }, state: 'ready', progress: null, etaSec: null, reason: null,
-    followers: [{ jellyfinId: 'u-ben', guestRequestId: '7379aba1-3001-4093-b308-000000000002' }], ...o,
+    followers: [{ jellyfinId: 'u-ben', name: 'Ben', guestRequestId: '7379aba1-3001-4093-b308-000000000002' }], createdAt: '2026-11-26T12:00:00.000Z', imported: false, ...o,
   });
   return { db, reqs, notifier, sent, mailer, feed, change };
 }

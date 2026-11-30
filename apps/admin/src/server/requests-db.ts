@@ -43,5 +43,14 @@ export function migrateRequests(db: Database): void {
       n INTEGER NOT NULL
     );
     INSERT OR IGNORE INTO request_seq (id, n) VALUES (1, 0);
+    CREATE TABLE IF NOT EXISTS discord_posted (request_id INTEGER NOT NULL, alert TEXT NOT NULL, PRIMARY KEY (request_id, alert));
+    CREATE TABLE IF NOT EXISTS seerr_imports (
+      seerr_id INTEGER PRIMARY KEY,
+      request_id INTEGER NOT NULL,
+      jellyfin_id TEXT NOT NULL
+    );
   `);
+  // Phase 9: rows brought over from Seerr.
+  const cols = (db.prepare('PRAGMA table_info(requests)').all() as { name: string }[]).map((c) => c.name);
+  if (!cols.includes('imported')) db.exec('ALTER TABLE requests ADD COLUMN imported INTEGER NOT NULL DEFAULT 0');
 }

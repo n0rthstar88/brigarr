@@ -1,7 +1,7 @@
 import type { SessionInfo } from '@brigarr/contracts';
-import { Logo } from '@brigarr/ui';
 import { useState } from 'react';
 import { ApiError, signIn } from '../api';
+import { SignInFrame } from './SignInFrame';
 
 export function SignInPage(props: { onSignedIn(s: SessionInfo): void; kidsLocked?: boolean }) {
   const [username, setUsername] = useState('');
@@ -21,16 +21,15 @@ export function SignInPage(props: { onSignedIn(s: SessionInfo): void; kidsLocked
     }
   }
   return (
-    <main className="g-signin">
-      <div className="hm-logo"><Logo size={40} /> Brigarr</div>
-      <p className="hm-muted">Sign in with your Jellyfin username and password.</p>
+    <SignInFrame heading="Please sign in">
+      <p className="hm-muted g-signin-help">Use your Jellyfin username and password.</p>
       {props.kidsLocked ? <p className="hm-banner">This device is in kids profile.</p> : null}
       <form onSubmit={(e) => void submit(e)}>
         <label>Username<input className="hm-search" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
         <label>Password<input className="hm-search" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error ? <p className="hm-error" role="alert">{error}</p> : null}
-        <button type="submit" className="hm-btn" disabled={busy || !username.trim()}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="submit" className="hm-btn g-signin-btn" disabled={busy || !username.trim()}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-    </main>
+    </SignInFrame>
   );
 }

@@ -12,6 +12,8 @@ vi.mock('../../src/web/api', () => ({
   getIndexers: vi.fn(async () => ({ list: [], health: [] })),
   getServers: vi.fn(async () => ({ servers: [] })),
   getLook: vi.fn(async () => ({ defaultTheme: 'brigarr-night' })),
+  getSigninLook: vi.fn(async () => ({ title: '', subtitle: '', notice: '' })),
+  saveSigninLook: vi.fn(async (s: unknown) => s),
   getConnections: vi.fn(async () => ({ apps: [] })),
   signOut: vi.fn(),
 }));

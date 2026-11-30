@@ -5,7 +5,7 @@ import { RequestSettings } from './Accounts';
 import { DiscordSettings } from './DiscordSettings';
 import { IndexersTab } from './settings/Indexers';
 import { ProvidersTab } from './settings/Providers';
-import { LookTab } from './settings/Look';
+import { LookTab, SigninLookPanel } from './settings/Look';
 import { SignInTab } from './settings/SignIn';
 import { ConnectionsTab } from './settings/Connections';
 
@@ -30,7 +30,7 @@ function tabBody(tab: SettingsTab): ReactNode {
   if (tab === 'discord') return <DiscordSettings />;
   if (tab === 'indexers') return <IndexersTab />;
   if (tab === 'providers') return <ProvidersTab />;
-  if (tab === 'look') return <LookTab />;
+  if (tab === 'look') return <><LookTab /><SigninLookPanel /></>;
   if (tab === 'signin') return <SignInTab />;
   return <ConnectionsTab />;
 }

@@ -24,33 +24,34 @@ const IMPORTING = new Set(['importPending', 'importBlocked', 'importing']);
 const FAILED = new Set(['failedPending', 'failed']);
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** Where an approved request stands right now, from what the apps say (phase 9: the Seerr import asks the same question). */
+export async function currentState(r: Pick<RequestRow, 'kind' | 'app_id' | 'seasons_json'>, queue: QueueItem[], held: Set<string>, arr: TrackerDeps['arr']): Promise<Partial<RequestRow>> {
+  const app: App = r.kind === 'movie' ? 'radarr' : 'sonarr';
+  const mine = queue.filter((x) => x.titleId === r.app_id && !FAILED.has(x.state));
+  if (mine.some((x) => x.downloadId !== null && held.has(x.downloadId))) return { state: 'finding', progress: null, eta_sec: null };
+  if (mine.some((x) => IMPORTING.has(x.state))) return { state: 'checking', progress: null, eta_sec: null };
+  if (mine.length) {
+    const size = mine.reduce((n, x) => n + (x.sizeBytes ?? 0), 0);
+    const left = mine.reduce((n, x) => n + (x.leftBytes ?? 0), 0);
+    const etas = mine.map((x) => x.etaSec ?? null).filter((x): x is number => x !== null);
+    return { state: 'downloading', progress: size > 0 ? round(1 - left / size) : null, eta_sec: etas.length ? Math.max(...etas) : null };
+  }
+  if (app === 'radarr') {
+    if ((await arr.radarr.files(r.app_id!)).length > 0) return { state: 'ready', progress: null, eta_sec: null };
+    if (!(await arr.radarr.released(r.app_id!))) return { state: 'waiting-release', progress: null, eta_sec: null };
+  } else {
+    const wanted = (r.seasons_json ? JSON.parse(r.seasons_json) : 'all') as Seasons;
+    const seasons = (await arr.sonarr.seasonsOf(r.app_id!)).filter((s) => (wanted === 'all' ? s.season > 0 : wanted.includes(s.season)));
+    const aired = seasons.filter((s) => s.aired > 0);
+    if (aired.length && aired.every((s) => s.onDisk >= s.aired)) return { state: 'ready', progress: null, eta_sec: null };
+    if (seasons.some((s) => s.onDisk > 0)) return { state: 'partly', progress: null, eta_sec: null };
+    if (seasons.length && aired.length === 0) return { state: 'waiting-release', progress: null, eta_sec: null };
+  }
+  return { state: 'searching', progress: null, eta_sec: null };
+}
+
 export function createRequestTracker(deps: TrackerDeps) {
   const now = deps.now ?? (() => new Date());
-
-  async function next(r: RequestRow, queue: QueueItem[], held: Set<string>): Promise<Partial<RequestRow> | null> {
-    const app: App = r.kind === 'movie' ? 'radarr' : 'sonarr';
-    const mine = queue.filter((x) => x.titleId === r.app_id && !FAILED.has(x.state));
-    if (mine.some((x) => x.downloadId !== null && held.has(x.downloadId))) return { state: 'finding', progress: null, eta_sec: null };
-    if (mine.some((x) => IMPORTING.has(x.state))) return { state: 'checking', progress: null, eta_sec: null };
-    if (mine.length) {
-      const size = mine.reduce((n, x) => n + (x.sizeBytes ?? 0), 0);
-      const left = mine.reduce((n, x) => n + (x.leftBytes ?? 0), 0);
-      const etas = mine.map((x) => x.etaSec ?? null).filter((x): x is number => x !== null);
-      return { state: 'downloading', progress: size > 0 ? round(1 - left / size) : null, eta_sec: etas.length ? Math.max(...etas) : null };
-    }
-    if (app === 'radarr') {
-      if ((await deps.arr.radarr.files(r.app_id!)).length > 0) return { state: 'ready', progress: null, eta_sec: null };
-      if (!(await deps.arr.radarr.released(r.app_id!))) return { state: 'waiting-release', progress: null, eta_sec: null };
-    } else {
-      const wanted = (r.seasons_json ? JSON.parse(r.seasons_json) : 'all') as Seasons;
-      const seasons = (await deps.arr.sonarr.seasonsOf(r.app_id!)).filter((s) => (wanted === 'all' ? s.season > 0 : wanted.includes(s.season)));
-      const aired = seasons.filter((s) => s.aired > 0);
-      if (aired.length && aired.every((s) => s.onDisk >= s.aired)) return { state: 'ready', progress: null, eta_sec: null };
-      if (seasons.some((s) => s.onDisk > 0)) return { state: 'partly', progress: null, eta_sec: null };
-      if (seasons.length && aired.length === 0) return { state: 'waiting-release', progress: null, eta_sec: null };
-    }
-    return { state: 'searching', progress: null, eta_sec: null };
-  }
 
   let running: Promise<void> | null = null;
   /** One round at a time (a slow app must not start a second, overlapping round). */
@@ -74,7 +75,7 @@ export function createRequestTracker(deps: TrackerDeps) {
       if (!queue) continue;
       let f: Partial<RequestRow> | null;
       try {
-        f = await next(r, queue, held);
+        f = await currentState(r, queue, held, deps.arr);
       } catch {
         continue; // That app didn't answer for this title: leave it for the next round.
       }

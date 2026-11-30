@@ -4,6 +4,7 @@ import {
   type RequestChange, type RequestState, type Seasons, type TargetSection,
 } from '@brigarr/contracts';
 import { BRIGARR_PROFILE_NAME } from '@brigarr/contracts';
+import { randomUUID } from 'node:crypto';
 import type { ArrWriter, LookupResult } from '@brigarr/clients';
 import { ConflictError, type Lock } from './apply-service';
 import type { AdminSession } from './auth-types';
@@ -52,9 +53,16 @@ const APP_NAME: Record<App, string> = { sonarr: 'Sonarr', radarr: 'Radarr' };
 interface Row {
   id: number; guest_request_id: string; requester_id: string; requester_name: string; kind: 'movie' | 'show'; tmdb_id: number; tvdb_id: number | null;
   title: string; year: number | null; seasons_json: string | null; state: RequestState; progress: number | null; eta_sec: number | null; reason: string | null;
-  app_id: number | null; created_at: string; updated_at: string; decided_by: string | null; searched_at: string | null; seq: number;
+  app_id: number | null; created_at: string; updated_at: string; decided_by: string | null; searched_at: string | null; seq: number; imported: number;
 }
 interface Follower { request_id: number; jellyfin_id: string; name: string; guest_request_id: string }
+
+/** Phase 9: one Seerr request as Brigarr will keep it (the state is worked out before, from Seerr and the apps). */
+export interface ImportedRequest {
+  seerrId: number; kind: 'movie' | 'show'; tmdbId: number; tvdbId: number | null; title: string; year: number | null;
+  seasons: Seasons | null; state: RequestState; appId: number | null; createdAt: string;
+  requester: { jellyfinId: string; name: string };
+}
 
 const seasonsOf = (r: Row): Seasons | null => (r.seasons_json ? (JSON.parse(r.seasons_json) as Seasons) : null);
 const sorted = (s: number[]): number[] => [...new Set(s)].sort((a, b) => a - b);
@@ -134,7 +142,8 @@ export function createRequestService(deps: RequestDeps) {
     return {
       adminId: r.id, guestRequestId: r.guest_request_id, kind: r.kind, tmdbId: r.tmdb_id, title: r.title, seasons: seasonsOf(r),
       requester: { jellyfinId: r.requester_id, name: r.requester_name }, state: r.state, progress: r.progress, etaSec: r.eta_sec, reason: r.reason,
-      followers: followers(r.id).map((f) => ({ jellyfinId: f.jellyfin_id, guestRequestId: f.guest_request_id })),
+      followers: followers(r.id).map((f) => ({ jellyfinId: f.jellyfin_id, name: f.name, guestRequestId: f.guest_request_id })),
+      createdAt: r.created_at, imported: r.imported === 1,
     };
   }
 
@@ -294,6 +303,58 @@ export function createRequestService(deps: RequestDeps) {
     return toAdmin(await approve(r, body.section, actor));
   }
 
+  /**
+   * Phase 9: Seerr's history. One request per title (the earliest asker), everyone else a follower; re-running skips
+   * every Seerr id already brought over. Writes only Brigarr's own tables; nothing here emails or alerts.
+   */
+  function importRows(rows: ImportedRequest[]): { created: number; followed: number; already: number } {
+    const out = { created: 0, followed: 0, already: 0 };
+    const done = db.prepare('SELECT 1 FROM seerr_imports WHERE seerr_id = ?');
+    const mark = db.prepare('INSERT INTO seerr_imports (seerr_id, request_id, jellyfin_id) VALUES (?, ?, ?)');
+    const announced = db.prepare('INSERT OR IGNORE INTO discord_posted (request_id, alert) VALUES (?, ?)');
+    // Only other imported rows, and only with the same outcome (or both still open): a later ask never inherits an
+    // earlier one's result, and Seerr people are never attached to requests made in Brigarr itself.
+    const sameTitle = db.prepare('SELECT * FROM requests WHERE kind = ? AND tmdb_id = ? AND imported = 1 ORDER BY id');
+    const fits = (a: RequestState, b: RequestState) => a === b || (OPEN_STATES.has(a) && OPEN_STATES.has(b));
+    db.transaction(() => {
+      for (const x of [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.seerrId - b.seerrId)) {
+        if (done.get(x.seerrId)) { out.already++; continue; }
+        const at = iso();
+        const seasons = x.kind === 'show' ? x.seasons ?? 'all' : null;
+        const have = (sameTitle.all(x.kind, x.tmdbId) as Row[]).find((r) => fits(r.state, x.state));
+        if (!have) {
+          // searched_at = now: the tracker's 6-hour re-search clock starts at the import, not at once for ~1,000 rows.
+          const res = db.prepare(`INSERT INTO requests (guest_request_id, requester_id, requester_name, kind, tmdb_id, tvdb_id, title, year, seasons_json, state, app_id, created_at, updated_at, searched_at, seq, imported)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+            .run(randomUUID(), x.requester.jellyfinId, x.requester.name, x.kind, x.tmdbId, x.tvdbId, x.title, x.year,
+              seasons === null ? null : JSON.stringify(seasons), x.state, x.appId, x.createdAt, at, at, nextSeq());
+          mark.run(x.seerrId, Number(res.lastInsertRowid), x.requester.jellyfinId);
+          // History, not news: a finished or declined import is never posted to Discord (live 2026-11-30: the bot
+          // started announcing ~1,000 old requests). Waiting and in-progress ones alert as usual when they change.
+          if (x.state === 'ready' || x.state === 'declined') announced.run(Number(res.lastInsertRowid), x.state);
+          out.created++;
+          continue;
+        }
+        const merged = have.seasons_json && seasons ? mergeSeasons(JSON.parse(have.seasons_json) as Seasons, seasons) : null;
+        const isNew = have.requester_id !== x.requester.jellyfinId && !followers(have.id).some((f) => f.jellyfin_id === x.requester.jellyfinId);
+        if (isNew) {
+          db.prepare('INSERT INTO request_followers (request_id, jellyfin_id, name, guest_request_id) VALUES (?, ?, ?, ?)')
+            .run(have.id, x.requester.jellyfinId, x.requester.name, randomUUID());
+          out.followed++;
+        } else {
+          out.already++;
+        }
+        const seasonsChanged = merged !== null && JSON.stringify(merged) !== have.seasons_json;
+        if (isNew || seasonsChanged) {
+          db.prepare('UPDATE requests SET seasons_json = ?, updated_at = ?, seq = ? WHERE id = ?')
+            .run(merged === null ? have.seasons_json : JSON.stringify(merged), at, nextSeq(), have.id);
+        }
+        mark.run(x.seerrId, have.id, x.requester.jellyfinId);
+      }
+    })();
+    return out;
+  }
+
   function changes(since: number): ChangesAnswer {
     const rows = db.prepare('SELECT * FROM requests WHERE seq > ? ORDER BY seq LIMIT 500').all(Math.max(0, since)) as Row[];
     const cursor = rows.length ? rows[rows.length - 1]!.seq : Math.max(0, since);
@@ -317,7 +378,7 @@ export function createRequestService(deps: RequestDeps) {
   /** For the tracker: requests it should keep an eye on. */
   const tracked = (): Row[] => db.prepare("SELECT * FROM requests WHERE state IN ('searching', 'downloading', 'checking', 'finding', 'partly', 'waiting-release')").all() as Row[];
 
-  return { create, decide, changes, list, saveSettings, settingsFor, allSettings, tracked, update, get, waitingCount: () => (db.prepare("SELECT COUNT(*) AS n FROM requests WHERE state IN ('requested', 'review')").get() as { n: number }).n };
+  return { create, decide, changes, importRows, list, saveSettings, settingsFor, allSettings, tracked, update, get, waitingCount: () => (db.prepare("SELECT COUNT(*) AS n FROM requests WHERE state IN ('requested', 'review')").get() as { n: number }).n };
 }
 
 export type RequestService = ReturnType<typeof createRequestService>;

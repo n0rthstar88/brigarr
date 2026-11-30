@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile \
  && cp -r apps/guest/dist /out/dist
 
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.16.5
+ARG APP_VERSION=0.17.2
 ENV NODE_ENV=production APP_VERSION=${APP_VERSION} WEB_DIR=/app/dist/web CONFIG_DIR=/config PORT=8792
 WORKDIR /app
 COPY --from=build --chown=0:0 /out /app

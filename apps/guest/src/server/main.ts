@@ -48,7 +48,25 @@ async function main() {
   const notifier = requests ? createNotifier({ db, requests, mailer, siteUrl: cfg.siteUrl }) : undefined;
   const images = createImageCache({ dir: cfg.imageCacheDir, maxBytes: cfg.imageCacheBytes, tmdb });
   const traffic = createTraffic();
+  // Sign-in page look: the admin's settings plus Jellyfin's own login line (public branding endpoint), cached 10 minutes.
+  let brand: { at: number; text: string } = { at: 0, text: '' };
+  const disclaimer = async (): Promise<string> => {
+    if (Date.now() - brand.at < 600_000) return brand.text;
+    try {
+      const r = await fetch(`${cfg.jellyfin.url.replace(/\/+$/, '')}/Branding/Configuration`, { signal: AbortSignal.timeout(3_000) });
+      const d = r.ok ? ((await r.json()) as { LoginDisclaimer?: unknown }) : {};
+      brand = { at: Date.now(), text: typeof d.LoginDisclaimer === 'string' ? d.LoginDisclaimer.slice(0, 300) : '' };
+    } catch {
+      brand = { at: Date.now(), text: brand.text };
+    }
+    return brand.text;
+  };
+  const signinLook = async () => {
+    const s = adminApi ? (await adminApi.look().catch(() => null))?.signin : undefined;
+    return { title: (s?.title ?? '').slice(0, 60), subtitle: (s?.subtitle ?? '').slice(0, 40), notice: (s?.notice ?? '').slice(0, 300), disclaimer: await disclaimer() };
+  };
   const app = await buildGuestServer({
+    signinLook,
     traffic: { counter: traffic, trusted: trustedBy(cfg.trustProxy), tunnel: trustedBy(cfg.cfTunnelFrom) },
     version: cfg.version, auth, catalog, images, imageKey: cfg.sessionKey, requests, notifier, join: adminApi,
     theme: createThemeStore({ db, defaultTheme: async () => (adminApi ? (await adminApi.look()).defaultTheme : DEFAULT_THEME) }),

@@ -47,3 +47,37 @@ describe('SeerrWriter (phase 8b)', () => {
     expect(calls.filter((c) => c.method === 'PUT')).toEqual([]);
   });
 });
+
+describe('SeerrWriter reading requests (phase 9)', () => {
+  const reqObj = (id: number) => ({
+    id, type: id % 2 ? 'movie' : 'tv', status: 5, createdAt: '2026-10-01T10:00:00.000Z', is4k: false, seasons: id % 2 ? [] : [{ seasonNumber: 1, status: 5 }],
+    media: { tmdbId: 1000 + id, tvdbId: id % 2 ? null : 2000 + id, status: 5, externalServiceId: 30 + id, serviceUrl: 'x' },
+    requestedBy: { jellyfinUserId: 'a'.repeat(32), displayName: 'Emily', email: 'e@x' },
+  });
+  it('requests() pages until fewer than 100 come back', async () => {
+    const urls: string[] = [];
+    const f = vi.fn(async (url: string) => {
+      urls.push(url);
+      const skip = Number(new URL(url).searchParams.get('skip'));
+      const n = skip === 0 ? 100 : 3;
+      return new Response(JSON.stringify({ pageInfo: { results: 103 }, results: Array.from({ length: n }, (_, i) => reqObj(skip + i + 1)) }));
+    });
+    const all = await new SeerrWriter(opts(f)).requests();
+    expect(all).toHaveLength(103);
+    expect(urls.map((u) => new URL(u).searchParams.get('skip'))).toEqual(['0', '100']);
+    expect(new URL(urls[0]!).searchParams.get('filter')).toBe('all');
+    expect(all[1]).toEqual({
+      id: 2, type: 'tv', status: 5, createdAt: '2026-10-01T10:00:00.000Z', seasons: [1],
+      media: { tmdbId: 1002, tvdbId: 2002, status: 5, externalServiceId: 32 }, requestedBy: { jellyfinUserId: 'a'.repeat(32), displayName: 'Emily' },
+    });
+  });
+
+  it('titleOf reads title and year from releaseDate/firstAirDate', async () => {
+    const f = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/movie/') ? { title: 'Plan 9', releaseDate: '1957-07-22' } : { name: 'Lost', firstAirDate: '2004-09-22' })));
+    const s = new SeerrWriter(opts(f));
+    expect(await s.titleOf('movie', 10)).toEqual({ title: 'Plan 9', year: 1957 });
+    expect(await s.titleOf('tv', 11)).toEqual({ title: 'Lost', year: 2004 });
+    const missing = new SeerrWriter(opts(vi.fn(async () => new Response('{}', { status: 404 }))));
+    expect(await missing.titleOf('movie', 12)).toBeNull();
+  });
+});

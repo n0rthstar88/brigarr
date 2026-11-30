@@ -208,6 +208,23 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     return deps.look.set(b.data.defaultTheme);
   });
 
+  // Guest sign-in page texts (name, word under it, notice). Plain text; empty = not shown (the name falls back to Brigarr).
+  const SIGNIN = { title: ['GUEST_SIGNIN_TITLE', 60], subtitle: ['GUEST_SIGNIN_SUBTITLE', 40], notice: ['GUEST_SIGNIN_NOTICE', 300] } as const;
+  const SigninBody = z.object({ title: z.string().max(60), subtitle: z.string().max(40), notice: z.string().max(300) }).strict();
+  const signinNow = () => ({ title: deps.store?.get(SIGNIN.title[0]) ?? '', subtitle: deps.store?.get(SIGNIN.subtitle[0]) ?? '', notice: deps.store?.get(SIGNIN.notice[0]) ?? '' });
+  app.get('/api/settings/signin-look', admin, async (_req, reply) => (deps.store ? signinNow() : reply.code(503).send({ error: 'settings store not configured' })));
+  app.put('/api/settings/signin-look', admin, async (req, reply) => {
+    if (!deps.store) return reply.code(503).send({ error: 'settings store not configured' });
+    const b = SigninBody.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'Name up to 60 characters, subtitle 40, notice 300.' });
+    const w = deps.auth.currentAdmin(req);
+    for (const k of ['title', 'subtitle', 'notice'] as const) {
+      const v = b.data[k].trim();
+      if (v !== (deps.store.get(SIGNIN[k][0]) ?? '')) deps.store.set(SIGNIN[k][0], v === '' ? null : v, { sub: w?.sub ?? 'admin', name: w?.name ?? 'Admin' });
+    }
+    return signinNow();
+  });
+
   app.get('/api/settings/auto-delete', admin, async (_req, reply) => {
     if (!deps.held) return reply.code(503).send({ error: 'held copies not configured' });
     return { on: deps.held.autoDelete() };
