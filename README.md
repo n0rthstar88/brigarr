@@ -41,6 +41,9 @@ app up, and only then makes it.
 
 ## Screenshots
 
+*All screenshots and clips use example data: a test install with test accounts and example titles. Posters,
+backdrops and cast photos come from TMDB.*
+
 | | |
 |---|---|
 | <img src="docs/media/admin-library.webp" alt="Admin library"> | <img src="docs/media/guest-home.webp" alt="Guest site home"> |
