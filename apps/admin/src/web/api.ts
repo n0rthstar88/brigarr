@@ -1,4 +1,5 @@
 import type {
+  ImportAllResult,
   AlertKind, DiscordStatus,
   ApplyBody, ApplyRun, BrigarrFormat, ChangePlan, Drive, Layout, PlanKind,
   ChangeLogEntry, Classification, ClassificationReport, JellyfinUserAudit, LibraryPage, LibraryQuery, SourceStatus, TargetSection,
@@ -278,6 +279,11 @@ export function addTitle(hit: { app: 'sonarr' | 'radarr'; tmdbId: number | null;
 
 export function importFiles(key: string, target: ImportTarget): Promise<{ ok: true; held?: boolean }> {
   return action('/api/import/files', 'POST', { key, target });
+}
+
+/** Import all: every stuck download Brigarr can place, every check overridden. */
+export function importAll(): Promise<ImportAllResult> {
+  return action('/api/import/all', 'POST', {});
 }
 
 export function sendToHeld(key: string): Promise<{ ok: true }> {

@@ -109,7 +109,7 @@ describe('held service decide', () => {
     const f = file(NAMES[0]!);
     const row = job(s.db, [f], { downloadId: null, queueId: null, named: { app: 'sonarr', titleId: 42, episodes: { [p(NAMES[0]!)]: [EPS[0]!] } } });
     await s.held.decide(row.id, body({ approve: [p(NAMES[0]!)] }), JAMES);
-    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith(expect.objectContaining({ folder: dir, titleId: 42 }));
+    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: dir });
     expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toEqual([
       { path: p(NAMES[0]!), titleId: 42, episodeIds: [EPS[0]], quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: 'GRP' },
     ]);

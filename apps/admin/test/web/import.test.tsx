@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import type { FileCheck, SearchHit, StuckItem } from '@brigarr/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddDownloadDialog } from '../../src/web/components/AddDownloadDialog';
-import { ImportPage } from '../../src/web/pages/Import';
+import { ImportPage, importAllSummary } from '../../src/web/pages/Import';
 import { AppSidebar } from '../../src/web/components/AppSidebar';
 import { ViewModeProvider } from '../../src/web/view-mode';
 import { render } from '@testing-library/react';
@@ -192,6 +192,38 @@ describe('import page', () => {
     await open();
     const heading = screen.getByText('What the app said');
     expect(heading.parentElement?.textContent).toContain('Episode has a TBA title and recently aired');
+  });
+});
+
+describe('import all', () => {
+  it('asks once, then posts and shows what it did', async () => {
+    const m = mockFetch(routes([item(), item({ key: 'queue:sonarr:8' })], [show()], {
+      'POST /api/import/all': () => [200, { imported: [{ name: 'Rings.of.Power.S03E08.1080p', files: 1, unmatched: [] }], skipped: [{ name: 'Mystery', why: 'No video file in this download.' }] }],
+    }));
+    renderSimple(<ImportPage />);
+    await screen.findAllByTestId('import-item');
+    fireEvent.click(screen.getByRole('button', { name: 'Import all' }));
+    expect(posts(m, '/api/import/all')).toHaveLength(0);
+    expect(screen.getByRole('alert').textContent).toMatch(/Import 2 downloads, skipping every check/);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(posts(m, '/api/import/all')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Import all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, import all' }));
+    await waitFor(() => expect(posts(m, '/api/import/all')).toHaveLength(1));
+    expect(await screen.findByText(/Imported 1 download\. Not imported: Mystery \(No video file in this download\.\)/)).toBeTruthy();
+  });
+
+  it('is not shown when nothing is stuck', async () => {
+    mockFetch(routes([]));
+    renderSimple(<ImportPage />);
+    await screen.findByText('Nothing is stuck ✓');
+    expect(screen.queryByRole('button', { name: 'Import all' })).toBeNull();
+  });
+
+  it('the summary names files left out', () => {
+    expect(importAllSummary({ imported: [{ name: 'Pack', files: 12, unmatched: ['extras.mkv'] }], skipped: [] }))
+      .toBe('Imported 1 download. Left out (no episode in the name): extras.mkv.');
+    expect(importAllSummary({ imported: [], skipped: [] })).toBe('Nothing to import.');
   });
 });
 

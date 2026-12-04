@@ -303,6 +303,13 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     return deps.imports.importFiles(body.data.key, body.data.target, who);
   });
 
+  app.post('/api/import/all', admin, async (req, reply) => {
+    if (!deps.imports) return reply.code(503).send({ error: 'import not configured' });
+    const who = deps.auth.currentAdmin(req);
+    if (!who) return reply.code(401).send({ error: 'sign-in required' });
+    return deps.imports.importAll(who);
+  });
+
   app.post('/api/import/send-to-held', admin, async (req, reply) => {
     if (!deps.imports) return reply.code(503).send({ error: 'import not configured' });
     const body = KeyBody.safeParse(req.body);

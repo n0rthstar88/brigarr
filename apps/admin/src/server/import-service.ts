@@ -3,7 +3,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { toRadarrItem, toSonarrItem, type ArrWriter, type EpisodeInfo, type LookupResult, type QueueItem, type SabClient } from '@brigarr/clients';
 import {
   BRIGARR_PROFILE_NAME, MAX_NZB_BYTES, NZO_ID, SECTION_APP, TARGET_NAMES, classify, rootPath, stableId,
-  type FileCheck, type HeldFile, type HeldJob, type ImportTarget, type LibraryItem, type SearchHit, type StuckItem, type TargetSection,
+  type FileCheck, type HeldFile, type HeldJob, type ImportAllResult, type ImportTarget, type LibraryItem, type SearchHit, type StuckItem, type TargetSection,
 } from '@brigarr/contracts';
 import { ConflictError, type Lock } from './apply-service';
 import type { AdminSession } from './auth-types';
@@ -50,7 +50,12 @@ export interface ImportService {
   search(term: string): Promise<SearchHit[]>;
   add(hit: { app: App; tmdbId: number | null; tvdbId: number | null }, section: TargetSection | null, who: AdminSession): Promise<{ app: App; id: number }>;
   /** `held: true` when the files still need James's yes: the row goes back to Held copies with the title he named. */
-  importFiles(key: string, target: ImportTarget, who: AdminSession): Promise<{ ok: true; held?: boolean }>;
+  importFiles(key: string, target: ImportTarget, who: AdminSession, o?: { override?: boolean }): Promise<{ ok: true; held?: boolean }>;
+  /**
+   * Import all (James 2026-12-04): every stuck download whose title Brigarr knows, to the episodes its file names
+   * point at, with every check overridden (see ExplicitTarget.override). One by one; a failure skips that download.
+   */
+  importAll(who: AdminSession): Promise<ImportAllResult>;
   /** A show's episodes, for the season/episode pickers. */
   episodes(titleId: number): Promise<EpisodeInfo[]>;
   /** Each video file of a stuck item mapped onto the episodes of the show James picked. */
@@ -158,7 +163,10 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
 
   // ---- stuck ----
 
-  async function stuckQueue(app: App, item: QueueItem, heldIds: Set<string>): Promise<StuckItem | null> {
+  /** A stuck item with the app and title Brigarr knows it by (for Import all; not sent to the browser). */
+  type Known = { item: StuckItem; app: App | null; titleId: number | null };
+
+  async function stuckQueue(app: App, item: QueueItem, heldIds: Set<string>): Promise<Known | null> {
     if (!STUCK_STATES.has(item.state)) return null;
     if (item.downloadId !== null && heldIds.has(item.downloadId.toLowerCase())) return null;
     const waiting = item.messages.some((m) => TBA.test(m));
@@ -187,10 +195,13 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
           : item.titleId === null
             ? `${APP_NAME[app]} couldn't tell what this is.`
             : `${APP_NAME[app]} couldn't import it on its own.`;
-    return { key: `queue:${app}:${item.id}`, app, name: item.title, guess, why, appMessages: item.messages, waitingOnItsOwn: waiting, files, guesses };
+    return {
+      item: { key: `queue:${app}:${item.id}`, app, name: item.title, guess, why, appMessages: item.messages, waitingOnItsOwn: waiting, files, guesses },
+      app, titleId: item.titleId,
+    };
   }
 
-  async function stuckHeld(row: HeldJob): Promise<StuckItem> {
+  async function stuckHeld(row: HeldJob): Promise<Known> {
     const manual = row.downloadId === null ? db.getManual(row.nzoId) : null;
     const app = row.app ?? manual?.intended?.app ?? null;
     const titleId = manual?.intended && manual.intended.app === app ? manual.intended.id : null;
@@ -207,15 +218,22 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         ? "Nothing says what this download is. Find it below and import it."
         : `${app ? APP_NAME[app] : 'The app'} couldn't import it on its own.`;
     return {
-      key: `held:${row.id}`, app, name: row.name, guess: title ? { title } : null, why, appMessages: [], waitingOnItsOwn: false, files,
-      guesses: await guessesFor(app, titleId, files),
+      item: {
+        key: `held:${row.id}`, app, name: row.name, guess: title ? { title } : null, why, appMessages: [], waitingOnItsOwn: false, files,
+        guesses: await guessesFor(app, titleId, files),
+      },
+      app, titleId,
     };
   }
 
   async function stuck(): Promise<StuckItem[]> {
+    return (await stuckKnown()).map((k) => k.item);
+  }
+
+  async function stuckKnown(): Promise<Known[]> {
     const rows = db.listHeld();
     const heldIds = new Set(rows.filter((r) => ACTIVE.has(r.status)).map((r) => r.nzoId.toLowerCase()));
-    const out: StuckItem[] = [];
+    const out: Known[] = [];
     for (const app of APPS) {
       let queue: QueueItem[];
       try {
@@ -408,8 +426,9 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
 
   // ---- import ----
 
-  async function importFiles(key: string, target: ImportTarget, who: AdminSession): Promise<{ ok: true; held?: boolean }> {
+  async function importFiles(key: string, target: ImportTarget, who: AdminSession, o: { override?: boolean } = {}): Promise<{ ok: true; held?: boolean }> {
     const app = target.app;
+    const override = o.override === true;
     const writes = deps.writesOn();
     if (!writes[app]) throw new BadRequestError(WRITES_OFF);
     const release = lock();
@@ -446,11 +465,11 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       }
       const inJob = new Set(files.map((f) => resolve(f.path)));
       if ([...picked.keys()].some((p) => !inJob.has(p))) throw new BadRequestError('That file is not part of this download.');
-      // Never a subset (fail closed): every file that isn't a side file goes in together.
+      // Never a subset (fail closed): every file that isn't a side file goes in together. Import all imports what it can.
       const missing = files.filter((f) => !isHarmlessName(f.name) && !picked.has(resolve(f.path)));
-      if (missing.length) throw new BadRequestError(`Every file of this download is imported together; also pick ${missing.map((f) => f.name).join(', ')}.`);
+      if (missing.length && !override) throw new BadRequestError(`Every file of this download is imported together; also pick ${missing.map((f) => f.name).join(', ')}.`);
       const failed = files.filter((f) => f.verdict !== 'pass');
-      const needsJames = failed.length > 0 || jobVerdict(files).verdict !== 'pass';
+      const needsJames = !override && (failed.length > 0 || jobVerdict(files).verdict !== 'pass');
       if (needsJames && !held) {
         const names = failed.length ? `${failed.map((f) => f.name).join(', ')} did not pass the check. ` : 'This download did not pass the check. ';
         throw new ConflictError(`${names}${SEND_TO_HELD}`);
@@ -488,10 +507,14 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         logChange(who, 'downloads.named', `held:${row.nzoId}`, { reason: row.reason }, { app, titleId: target.id, reason: next.reason });
         return { ok: true, held: true };
       }
-      const heldFiles: HeldFile[] = files.map((f) => ({ ...f, decision: 'none' }));
+      // Import all: only the picked files go (and, overridden, nothing else blocks them).
+      const heldFiles: HeldFile[] = files
+        .filter((f) => !override || isHarmlessName(f.name) || picked.has(resolve(f.path)))
+        .map((f) => ({ ...f, decision: 'none' }));
       const view: HeldJob = { ...row, files: heldFiles };
       const plan = await planImport({ arr: deps.arr, db, allRoots }, view, app, heldFiles, {
         titleId: target.id, episodes: picked, withDownloadId: row.app === app, ...(season !== undefined ? { season } : {}),
+        ...(override ? { override: true } : {}),
         // The queue item's episodes only limit picks for its own title in its own app; another title is checked by
         // its own episode list (above) and the app's answer for it (R49).
         ...(queue && queue.app === app && queue.item.titleId === target.id && queue.item.episodeIds.length
@@ -524,7 +547,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         deps.log.error({ key, err: errText(e) }, 'import screen: import failed');
         throw new ConflictError(`${note}.`);
       }
-      logChange(who, 'downloads.import', target_, before, { app, titleId: target.id, files: plan.files.length, backup: name });
+      logChange(who, 'downloads.import', target_, before, { app, titleId: target.id, files: plan.files.length, backup: name, ...(override ? { override: true } : {}) });
       if (otherApp) {
         // The files are in the library now; the other app's queue item only waits for files that are gone.
         const how = { blocklist: false, search: false };
@@ -547,6 +570,45 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
     } finally {
       release();
     }
+  }
+
+  /** The files Import all sends for one stuck item: Sonarr files by their names' episodes, a movie's video files. */
+  function allTarget(k: Known): { target: ImportTarget; unmatched: string[] } | { why: string } {
+    if (k.app === null || k.titleId === null) return { why: 'Brigarr doesn\'t know what this is; name the title by hand.' };
+    const notSample = (f: FileCheck) => !f.reasons.includes('sample');
+    const videos = k.item.files.filter((f) => isVideoName(f.name) && notSample(f));
+    if (k.app === 'radarr') {
+      if (!videos.length) return { why: 'No video file in this download.' };
+      return { target: { app: 'radarr', id: k.titleId, files: videos.map((f) => ({ path: f.path })) }, unmatched: [] };
+    }
+    const byPath = new Map(k.item.guesses.map((g) => [resolve(g.path), g]));
+    const files: ImportTarget['files'] = [];
+    const unmatched: string[] = [];
+    const taken = new Set<number>();
+    for (const f of videos) {
+      const ids = byPath.get(resolve(f.path))?.episodeIds ?? [];
+      // Two files for one episode: the first goes, the other is reported (Sonarr would keep only one anyway).
+      if (!ids.length || ids.some((id) => taken.has(id))) { unmatched.push(f.name); continue; }
+      ids.forEach((id) => taken.add(id));
+      files.push({ path: f.path, episodeIds: ids });
+    }
+    if (!files.length) return { why: 'No file name says which episode it is; pick them by hand.' };
+    return { target: { app: 'sonarr', id: k.titleId, files }, unmatched };
+  }
+
+  async function importAll(who: AdminSession): Promise<ImportAllResult> {
+    const out: ImportAllResult = { imported: [], skipped: [] };
+    for (const k of await stuckKnown()) {
+      const t = allTarget(k);
+      if ('why' in t) { out.skipped.push({ name: k.item.name, why: t.why }); continue; }
+      try {
+        await importFiles(k.item.key, t.target, who, { override: true });
+        out.imported.push({ name: k.item.name, files: t.target.files.length, unmatched: t.unmatched });
+      } catch (e: unknown) {
+        out.skipped.push({ name: k.item.name, why: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    return out;
   }
 
   /** R9: empty held folders go; an untracked SABnzbd job's history entry goes too (failure only logged). */
@@ -715,5 +777,5 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
     return files.filter((f) => isVideoName(f.name)).map((f) => ({ path: f.path, ...guessFor(f.name, eps) }));
   }
 
-  return { stuck, search, add, importFiles, episodes, guesses, sendToHeld, remove, addDownload };
+  return { stuck, search, add, importFiles, importAll, episodes, guesses, sendToHeld, remove, addDownload };
 }

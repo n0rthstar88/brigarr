@@ -26,9 +26,10 @@ export interface PlanCtx {
 
 /**
  * The candidate rejections that only say the app could not tell which title or episode a file is (Sonarr v4 / Radarr
- * v5 texts, anchored). When James names the title the candidates are asked again WITH that title (R49), so the app runs
- * its own sample / upgrade / already-imported / free-space checks against it; any rejection in that answer refuses the
- * lot, and a parse one still there gets a plainer note. Nothing is overridden. (The Task 1 proofs recorded none.)
+ * v5 texts, anchored). The candidates are always asked by folder alone: given a title id, Sonarr and Radarr ignore the
+ * folder and list that title's library files instead (seen live 2026-12-04, which broke every named import). So when
+ * James names the title, these rejections are expected and set aside (his title and episodes replace the app's
+ * guess); any other rejection (sample, not an upgrade, …) still refuses the lot unless he chose Import all.
  */
 export const PARSE_REJECTIONS: readonly RegExp[] = [
   /^Unknown Series$/i,
@@ -52,6 +53,12 @@ export interface ExplicitTarget {
   withDownloadId: boolean;
   /** R51: when James's title is the queue item's own title in the same app, the picks stay within its episodes. */
   allowedEpisodes?: ReadonlySet<number>;
+  /**
+   * Import all (James 2026-12-04: "overrides all restrictions"): the app's rejections, files it sees that Brigarr
+   * didn't check, and the queue item's episode limit are all set aside. The files must still be offered by the app
+   * (they are in the download's folder) and each Sonarr file still needs episodes.
+   */
+  override?: boolean;
 }
 
 export type ImportPlan =
@@ -101,34 +108,32 @@ export async function planImport(
 
   const st = await lstat(real);
   const folder = st.isDirectory() ? row.path : dirname(row.path);
-  // R49: with James's title the app evaluates the files against it; folder-only answers for an unknown title carry
-  // only the parse rejection and skip every other check.
-  const candidates = await ctx.arr[app].manualImportCandidates(explicit
-    ? { folder, titleId: explicit.titleId, ...(explicit.season !== undefined ? { season: explicit.season } : {}) }
-    : { folder });
+  // By folder alone, always (see PARSE_REJECTIONS): with a title id the apps answer with the title's library files.
+  const candidates = await ctx.arr[app].manualImportCandidates({ folder });
+  const override = explicit?.override === true;
   const byPath = new Map<string, ImportCandidate>(candidates.map((c) => [resolve(c.path), c]));
   const checked = new Set(row.files.map((f) => resolve(f.path)));
   const stray = candidates.filter((c) => !checked.has(resolve(c.path))).map((c) => c.name);
-  if (stray.length) return { ok: false, note: `${APP_NAME[app]} sees files that were not checked: ${stray.join(', ')}` };
+  if (stray.length && !override) return { ok: false, note: `${APP_NAME[app]} sees files that were not checked: ${stray.join(', ')}` };
 
   const out: ManualImportFile[] = [];
   for (const f of wanted.filter((x) => !isHarmlessName(x.name))) {
     const c = byPath.get(resolve(f.path));
+    if (!c && override) continue;
     if (!c) return { ok: false, note: `${APP_NAME[app]} does not offer this file for import`, names: [f.name] };
-    if (c.rejections.length) {
-      const note = explicit && c.rejections.some(isParseRejection)
-        ? `${APP_NAME[app]} still can't tell what this file is, even with the title named: ${c.rejections.join('; ')}`
-        : `${APP_NAME[app]} rejected it: ${c.rejections.join('; ')}`;
-      return { ok: false, note, names: [f.name] };
+    const blocking = override ? [] : explicit ? c.rejections.filter((r) => !isParseRejection(r)) : c.rejections;
+    if (blocking.length) return { ok: false, note: `${APP_NAME[app]} rejected it: ${blocking.join('; ')}`, names: [f.name] };
+    // James's named title wins over whatever the app guessed from the name.
+    if (!explicit) {
+      if (c.titleId !== null && c.titleId !== titleId) return { ok: false, note: `${APP_NAME[app]} matched it to a different title`, names: [f.name] };
+      if (row.downloadId !== null && c.titleId === null) return { ok: false, note: `${APP_NAME[app]} could not match it to the title`, names: [f.name] };
     }
-    if (c.titleId !== null && c.titleId !== titleId) return { ok: false, note: `${APP_NAME[app]} matched it to a different title`, names: [f.name] };
-    if ((row.downloadId !== null || explicit) && c.titleId === null) return { ok: false, note: `${APP_NAME[app]} could not match it to the title`, names: [f.name] };
     let episodeIds: number[] | undefined;
     if (app === 'sonarr') {
       const picked = explicit?.episodes.get(resolve(f.path));
       episodeIds = picked ? [...picked] : explicit ? [] : named.get(f.name) ?? (c.titleId === titleId ? c.episodeIds : []);
       if (episodeIds.length === 0) return { ok: false, note: 'Sonarr could not tell which episodes this is', names: [f.name] };
-      if (allowedEpisodes && !episodeIds.every((e) => allowedEpisodes!.has(e))) {
+      if (allowedEpisodes && !override && !episodeIds.every((e) => allowedEpisodes!.has(e))) {
         return { ok: false, note: 'Sonarr matched it to episodes this download was not for', names: [f.name] };
       }
     }

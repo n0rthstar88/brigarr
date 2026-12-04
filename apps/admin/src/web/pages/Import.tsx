@@ -1,9 +1,9 @@
 import { ReleasePicker } from '../components/ReleasePicker';
-import type { SearchHit, StuckItem, TargetSection } from '@brigarr/contracts';
+import type { ImportAllResult, SearchHit, StuckItem, TargetSection } from '@brigarr/contracts';
 import { SectionPicker } from '@brigarr/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ConflictError, addTitle, getEpisodes, getGuesses, getImport, importFiles, removeDownload, sendToHeld, signOut,
+  ConflictError, addTitle, getEpisodes, getGuesses, getImport, importAll, importFiles, removeDownload, sendToHeld, signOut,
   type EpisodeOption,
 } from '../api';
 import { AddDownloadDialog } from '../components/AddDownloadDialog';
@@ -391,6 +391,7 @@ export function ImportPage(props: { onNavigate?(id: string): void }) {
         ) : (
           <>
             <p className="hm-muted">{`${plural(items.length, 'download', 'downloads')} couldn't go into your library on their own.`}</p>
+            <ImportAll count={items.length} onDone={(m) => { setNotice(m); setSelected(null); void load(); }} />
             <div className="hm-import">
               <div className="hm-import-list">
                 {items.map((i) => (
@@ -420,6 +421,43 @@ export function ImportPage(props: { onNavigate?(id: string): void }) {
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+/** What Import all did, as one line for the notice banner. */
+export function importAllSummary(r: ImportAllResult): string {
+  const parts: string[] = [];
+  if (r.imported.length) parts.push(`Imported ${plural(r.imported.length, 'download', 'downloads')}.`);
+  const unmatched = r.imported.flatMap((i) => i.unmatched);
+  if (unmatched.length) parts.push(`Left out (no episode in the name): ${unmatched.join(', ')}.`);
+  if (r.skipped.length) parts.push(`Not imported: ${r.skipped.map((s) => `${s.name} (${s.why})`).join('; ')}`);
+  return parts.length ? parts.join(' ') : 'Nothing to import.';
+}
+
+/** Import all: James 2026-12-04, every check overridden, after one yes. */
+function ImportAll(props: { count: number; onDone: (message: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    setBusy(true);
+    try {
+      props.onDone(importAllSummary(await importAll()));
+    } catch (e) {
+      props.onDone(e instanceof Error ? e.message : 'Import all failed.');
+    } finally {
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+  if (!asking) {
+    return <p><button type="button" className="hm-btn" disabled={busy} onClick={() => setAsking(true)}>Import all</button></p>;
+  }
+  return (
+    <div className="hm-banner" role="alert">
+      <p>{`Import ${plural(props.count, 'download', 'downloads')}, skipping every check (language, length, size and the apps' own rejections)? Each file goes to the episode its name says.`}</p>
+      <button type="button" className="hm-btn" disabled={busy} onClick={() => void run()}>{busy ? 'Importing…' : 'Yes, import all'}</button>{' '}
+      <button type="button" className="hm-pill" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
     </div>
   );
 }

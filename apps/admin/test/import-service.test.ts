@@ -295,33 +295,26 @@ describe('import service: import, delete, send to held', () => {
   it('importFiles sends explicit ids for a misnamed episode', async () => {
     const f = join(job, 'misnamed.mkv');
     writeFileSync(f, 'x');
-    // As the apps answer (R49): by folder alone only the parse rejection; asked with the title, its real checks.
-    let withId: string[] = ['Not an upgrade for existing episode file(s)'];
+    // Asked by folder alone (a title id makes the apps list the title's library files instead, seen live 2026-12-04).
+    let rejections: string[] = ['Unknown Series', 'Not an upgrade for existing episode file(s)'];
     const asked: Array<{ folder: string; titleId?: number; season?: number }> = [];
     const s = await setup({
       sonarrQueue: [queueItem({ titleId: null, episodeIds: [] })],
       candidates: (q) => {
         asked.push(q);
-        const c = { path: join(q.folder, 'misnamed.mkv'), name: 'misnamed.mkv', quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: '' };
-        return q.titleId === undefined
-          ? [{ ...c, titleId: null, episodeIds: [], rejections: ['Unknown Series'] }]
-          : [{ ...c, titleId: q.titleId, episodeIds: [], rejections: withId }];
+        return [{ path: join(q.folder, 'misnamed.mkv'), name: 'misnamed.mkv', quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: '', titleId: null, episodeIds: [], rejections }];
       },
     });
     const target = { app: 'sonarr' as const, id: 42, files: [{ path: f, episodeIds: [1005] }] };
 
-    // Named, the app still says it is not an upgrade: refused, nothing imported.
+    // A rejection other than "can't tell what this is" still refuses, nothing imported.
     await expect(s.svc.importFiles('queue:sonarr:7', target, james)).rejects.toThrow(/Not an upgrade/);
     expect(s.arr.sonarr.manualImport).not.toHaveBeenCalled();
     expect(s.arr.sonarr.backup).not.toHaveBeenCalled();
-    // A parse rejection still there with the title named is refused too.
-    withId = ['Unable to parse file'];
-    await expect(s.svc.importFiles('queue:sonarr:7', target, james)).rejects.toThrow(/still can't tell/);
-    expect(s.arr.sonarr.manualImport).not.toHaveBeenCalled();
-
-    withId = [];
+    // Only the parse rejection: James's title and episode replace the app's guess (the Atypique case).
+    rejections = ['Unknown Series'];
     await s.svc.importFiles('queue:sonarr:7', target, james);
-    expect(asked.every((q) => q.titleId === 42 && q.season === 1 && q.folder === job)).toBe(true);
+    expect(asked.every((q) => q.titleId === undefined && q.season === undefined && q.folder === job)).toBe(true);
     expect(s.arr.sonarr.backup).toHaveBeenCalledTimes(1);
     expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toEqual([
       { path: f, titleId: 42, episodeIds: [1005], quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: '', downloadId: NZO.toUpperCase() },
@@ -331,7 +324,7 @@ describe('import service: import, delete, send to held', () => {
     expect(logRows(s.raw).map((r) => r.action)).toEqual(['downloads.import']);
   });
 
-  it('a file the app matched to another title is re-asked with the target id', async () => {
+  it('a file the app matched to another title goes to the title James named', async () => {
     const f = join(job, 'Show.S01E05.mkv');
     writeFileSync(f, 'x');
     const s = await setup({
@@ -339,8 +332,7 @@ describe('import service: import, delete, send to held', () => {
       candidates: (q) => [{ path: join(q.folder, 'Show.S01E05.mkv'), name: 'Show.S01E05.mkv', titleId: q.titleId ?? 99, episodeIds: q.titleId ? [1005] : [9905], quality: {}, languages: [], releaseGroup: 'GRP', rejections: [] }],
     });
     await s.svc.importFiles('queue:sonarr:7', { app: 'sonarr', id: 42, files: [{ path: f, episodeIds: [1005] }] }, james);
-    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job, titleId: 42, season: 1 });
-    expect(s.arr.sonarr.manualImportCandidates).not.toHaveBeenCalledWith({ folder: job });
+    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job });
     expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toMatchObject([{ path: f, titleId: 42, episodeIds: [1005] }]);
   });
 
@@ -349,7 +341,7 @@ describe('import service: import, delete, send to held', () => {
     writeFileSync(f, 'x');
     const s = await setup({ sonarrQueue: [queueItem({ title: 'Movie.2020.1080p', episodeIds: [1005] })] });
     await s.svc.importFiles('queue:sonarr:7', { app: 'radarr', id: 77, files: [{ path: f }] }, james);
-    expect(s.arr.radarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job, titleId: 77 });
+    expect(s.arr.radarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job });
     // By folder, without Sonarr's download id; then Sonarr's queue item goes, with no blocklist and no search.
     expect(s.arr.radarr.manualImport.mock.calls[0]![0]).toEqual([{ path: f, titleId: 77, quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: 'GRP' }]);
     expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: false, search: false });
@@ -378,7 +370,7 @@ describe('import service: import, delete, send to held', () => {
     await expect(s.svc.importFiles('queue:sonarr:7', { app: 'sonarr', id: 43, files: [{ path: f, episodeIds: [1005] }] }, james))
       .rejects.toThrow(new BadRequestError('An episode picked is not an episode of that show.'));
     await s.svc.importFiles('queue:sonarr:7', { app: 'sonarr', id: 43, files: [{ path: f, episodeIds: [4301] }] }, james);
-    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job, titleId: 43, season: 1 });
+    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job });
     // Same app: the download id goes with it, so Sonarr clears its own queue item; Brigarr removes nothing.
     expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toMatchObject([{ path: f, titleId: 43, episodeIds: [4301], downloadId: NZO.toUpperCase() }]);
     expect(s.arr.sonarr.removeFromQueue).not.toHaveBeenCalled();
@@ -581,5 +573,71 @@ describe('import service: add a download', () => {
     const s = await setup({ writesOn: { ...ALL_WRITES_ON, sabnzbd: false } });
     await expect(s.svc.addDownload({ url: 'https://indexer.example/a.nzb' }, null, james)).rejects.toThrow(BadRequestError);
     expect(s.sab.addUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('import service: import all (every check overridden, James 2026-12-04)', () => {
+  it('imports a download that fails Brigarr\'s check and that the app rejects, to the episode its name says', async () => {
+    const f = join(job, 'Show.S01E05.SUBBED.mkv');
+    writeFileSync(f, 'x');
+    const s = await setup({
+      sonarrQueue: [queueItem({ state: 'importBlocked', messages: ['Found matching series via grab history, but release was matched to series by ID.'] })],
+      candidates: (q) => [{ path: join(q.folder, 'Show.S01E05.SUBBED.mkv'), name: 'Show.S01E05.SUBBED.mkv', titleId: null, episodeIds: [], quality: { q: 1 }, languages: [], releaseGroup: '', rejections: ['Unknown Series', 'Not an upgrade for existing episode file(s)'] }],
+    });
+    const r = await s.svc.importAll(james);
+    expect(r).toEqual({ imported: [{ name: 'Show.S01E05.1080p-GRP', files: 1, unmatched: [] }], skipped: [] });
+    expect(s.arr.sonarr.manualImportCandidates).toHaveBeenCalledWith({ folder: job });
+    expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toEqual([
+      { path: f, titleId: 42, episodeIds: [1005], quality: { q: 1 }, languages: [], releaseGroup: '', downloadId: NZO.toUpperCase() },
+    ]);
+    expect(s.arr.sonarr.backup).toHaveBeenCalledTimes(1);
+    const log = logRows(s.raw);
+    expect(log.map((x) => x.action)).toEqual(['downloads.import']);
+    expect(JSON.parse(log[0]!.after_json)).toMatchObject({ override: true, titleId: 42 });
+  });
+
+  it('a pack: matched files go, a file with no episode in its name and the sample stay behind and are reported', async () => {
+    for (const n of ['Show.S01E01.mkv', 'Show.S01E02.mkv', 'extras.mkv', 'Show.S01E01.sample.mkv', 'info.nfo']) writeFileSync(join(job, n), 'x');
+    const s = await setup({ sonarrQueue: [queueItem({ title: 'Show.S01.1080p-GRP', episodeIds: [1001, 1002], state: 'importBlocked' })] });
+    const r = await s.svc.importAll(james);
+    expect(r.skipped).toEqual([]);
+    expect(r.imported).toEqual([{ name: 'Show.S01.1080p-GRP', files: 2, unmatched: ['extras.mkv'] }]);
+    const sent = s.arr.sonarr.manualImport.mock.calls[0]![0];
+    expect(sent.map((x) => [x.path.split('/').pop(), x.episodeIds])).toEqual([['Show.S01E01.mkv', [1001]], ['Show.S01E02.mkv', [1002]]]);
+  });
+
+  it('a movie goes to its Radarr title', async () => {
+    const f = join(job, 'Movie.2020.1080p.mkv');
+    writeFileSync(f, 'x');
+    const s = await setup({ radarrQueue: [queueItem({ title: 'Movie.2020.1080p', titleId: 77, episodeIds: [], state: 'importBlocked' })] });
+    const r = await s.svc.importAll(james);
+    expect(r.imported).toEqual([{ name: 'Movie.2020.1080p', files: 1, unmatched: [] }]);
+    expect(s.arr.radarr.manualImport.mock.calls[0]![0]).toMatchObject([{ path: f, titleId: 77 }]);
+  });
+
+  it('skips, with the reason, a download Brigarr can\'t place or can\'t write', async () => {
+    writeFileSync(join(job, 'Show.S01E05.mkv'), 'x');
+    const unknown = await setup({ sonarrQueue: [queueItem({ titleId: null, episodeIds: [] })] });
+    expect(await unknown.svc.importAll(james)).toEqual({
+      imported: [], skipped: [{ name: 'Show.S01E05.1080p-GRP', why: 'Brigarr doesn\'t know what this is; name the title by hand.' }],
+    });
+    expect(unknown.arr.sonarr.manualImport).not.toHaveBeenCalled();
+    const off = await setup({ sonarrQueue: [queueItem()], writesOn: { ...ALL_WRITES_ON, sonarr: false } });
+    const r = await off.svc.importAll(james);
+    expect(r.imported).toEqual([]);
+    expect(r.skipped).toHaveLength(1);
+    expect(off.arr.sonarr.manualImport).not.toHaveBeenCalled();
+  });
+
+  it('one failure does not stop the rest', async () => {
+    const other = join(tmp, 'complete/shows/Show.S01E02.1080p-GRP');
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(job, 'Show.S01E05.mkv'), 'x');
+    writeFileSync(join(other, 'Show.S01E02.mkv'), 'x');
+    const s = await setup({ sonarrQueue: [queueItem(), queueItem({ id: 8, downloadId: NZO2, title: 'Show.S01E02.1080p-GRP', episodeIds: [1002], outputPath: other })] });
+    s.arr.sonarr.manualImport.mockRejectedValueOnce(new Error('boom'));
+    const r = await s.svc.importAll(james);
+    expect(r.skipped.map((x) => x.name)).toEqual(['Show.S01E05.1080p-GRP']);
+    expect(r.imported.map((x) => x.name)).toEqual(['Show.S01E02.1080p-GRP']);
   });
 });

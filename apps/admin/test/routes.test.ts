@@ -759,6 +759,7 @@ describe('import routes', () => {
       ...(withService ? {
         imports: {
           stuck: rec('stuck', []), search: rec('search', []), add: rec('add', { app: 'sonarr', id: 9 }), importFiles: rec('importFiles', undefined),
+          importAll: rec('importAll', { imported: [], skipped: [] }),
           sendToHeld: rec('sendToHeld', undefined), remove: rec('remove', undefined), addDownload: rec('addDownload', { nzoId: 'n1' }),
           episodes: rec('episodes', [{ id: 1001, season: 1, episode: 1, absolute: 1, title: 'Pilot' }, { id: 1002, season: 1, episode: 2, absolute: null }]),
           guesses: rec('guesses', [{ path: '/x/a.mkv', season: 1, episodes: [1], episodeIds: [1001] }]),
@@ -788,6 +789,7 @@ describe('import routes', () => {
     const posts: Array<[string, unknown]> = [
       ['/api/import/add', { hit: { app: 'sonarr', tmdbId: null, tvdbId: 1 }, section: null }],
       ['/api/import/files', { key: 'queue:sonarr:7', target }],
+      ['/api/import/all', {}],
       ['/api/import/send-to-held', { key: 'queue:sonarr:7' }],
       ['/api/import/remove', { key: 'held:3', search: true }],
       ['/api/import/downloads', { url: 'https://x.test/a.nzb', intended: null }],
@@ -806,6 +808,7 @@ describe('import routes', () => {
     expect(ok.calls).toEqual([
       { fn: 'add', args: [{ app: 'sonarr', tmdbId: null, tvdbId: 1 }, null, 'James'] },
       { fn: 'importFiles', args: ['queue:sonarr:7', target, 'James'] },
+      { fn: 'importAll', args: ['James'] },
       { fn: 'sendToHeld', args: ['queue:sonarr:7', 'James'] },
       { fn: 'remove', args: ['held:3', { search: true }, 'James'] },
       { fn: 'addDownload', args: [{ url: 'https://x.test/a.nzb' }, null, 'James'] },
@@ -877,7 +880,7 @@ describe('import routes', () => {
       posters: { sonarr: { getPoster: jpeg }, radarr: { getPoster: jpeg } },
       imports: {
         stuck: async () => { throw new Error('/data3/SABNZBD secret path'); }, search: async () => [], add: async () => { throw new BadRequestError('Pick a section'); },
-        importFiles: async () => ({ ok: true as const }), sendToHeld: async () => {}, remove: async () => {}, addDownload: async () => ({ nzoId: 'n' }),
+        importFiles: async () => ({ ok: true as const }), importAll: async () => ({ imported: [], skipped: [] }), sendToHeld: async () => {}, remove: async () => {}, addDownload: async () => ({ nzoId: 'n' }),
         episodes: async () => [], guesses: async () => [],
       },
     });

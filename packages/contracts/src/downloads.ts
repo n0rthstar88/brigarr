@@ -159,6 +159,13 @@ export const ImportTarget = z.object({
 });
 export type ImportTarget = z.infer<typeof ImportTarget>;
 
+/** What Import all did: each stuck download imported (with files it couldn't place) or skipped, and why. */
+export const ImportAllResult = z.object({
+  imported: z.array(z.object({ name: z.string(), files: z.number().int(), unmatched: z.array(z.string()) })),
+  skipped: z.array(z.object({ name: z.string(), why: z.string() })),
+});
+export type ImportAllResult = z.infer<typeof ImportAllResult>;
+
 /** One result of the Import screen's search: a title in the library, or one the apps' lookups found. */
 export const SearchHit = z.object({
   app: ArrApp,
