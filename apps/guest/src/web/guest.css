@@ -3,7 +3,7 @@
 .g-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; position: sticky; top: 0; z-index: 5; background: rgba(var(--bg-rgb), .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .g-brand { border: 0; background: none; cursor: pointer; padding: 0; font-size: 18px; }
 .g-tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; display: flex; background: var(--s1); border-top: 1px solid var(--line); padding: 6px; gap: 6px; }
-.g-tabs .hm-it { justify-content: center; padding: 10px 0; }
+.g-tabs .hm-it { justify-content: center; padding: 10px 0; flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.2; text-align: center; }
 .g-main { min-width: 0; padding: 0 clamp(12px, 2vw, 40px); }   /* full width: wide and ultrawide screens fill with more posters */
 .g-loading { padding: 24px; }
 @media (min-width: 720px) {
@@ -11,7 +11,7 @@
   .g-top { grid-column: 1 / -1; }
   .g-shell > .hm-footer { grid-column: 1 / -1; }
   .g-tabs { position: sticky; top: 52px; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); height: calc(100vh - 52px); padding: 12px 8px; }
-  .g-tabs .hm-it { justify-content: flex-start; padding: 8px 12px; }
+  .g-tabs .hm-it { justify-content: flex-start; padding: 8px 12px; flex: none; font-size: inherit; line-height: inherit; text-align: left; }
 }
 .g-row { margin: 0 0 22px; }
 .g-row h2 { font-size: 16px; margin: 0 0 10px; }

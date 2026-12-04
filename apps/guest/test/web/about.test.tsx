@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, parseRoute } from '../../src/web/App';
 import { mockFetch, viewer } from './fixtures';
@@ -69,5 +69,19 @@ describe('guest about and footer', () => {
     render(<App />);
     await waitFor(() => expect(screen.getByRole('contentinfo').textContent).toContain('Brigarr 0.19.0'));
     expect(href('GitHub')).toBe('https://github.com/n0rthstar88/brigarr');
+  });
+
+  it('signed in, About is a tab of its own and opens inside the site with the tabs (James 2026-12-04)', async () => {
+    mockFetch(routes(true));
+    render(<App />);
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(Array.from(nav.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Home', 'Search', 'Requests', 'How to watch', 'Account & Settings', 'About']);
+    fireEvent.click(within(nav).getByRole('button', { name: 'About' }));
+    expect(location.pathname).toBe('/about');
+    expect(await screen.findByText('Requests for this media server, run with Brigarr.')).toBeTruthy();
+    // Still in the site: the tabs stay, About is the current one, and there is no Back button.
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'About', current: 'page' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   });
 });

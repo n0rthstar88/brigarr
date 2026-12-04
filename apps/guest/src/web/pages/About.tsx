@@ -6,7 +6,8 @@ import { getSigninLook } from '../api';
 
 const out = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
-export function AboutPage(props: { info: BuildInfo | null; onBack(): void }) {
+/** `onBack` only signed out (a page of its own); signed in it sits inside the site, under the tabs. */
+export function AboutPage(props: { info: BuildInfo | null; onBack?: () => void }) {
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -15,7 +16,7 @@ export function AboutPage(props: { info: BuildInfo | null; onBack(): void }) {
   }, []);
   const info = props.info;
   return (
-    <main className="hm-main g-main g-about">
+    <section className="g-about">
       <h1>{name ?? 'Brigarr'}</h1>
       <p>Requests for this media server, run with Brigarr.</p>
       {info ? <p>{`Version ${info.version}`}</p> : null}
@@ -27,7 +28,7 @@ export function AboutPage(props: { info: BuildInfo | null; onBack(): void }) {
         </p>
       ) : null}
       <p>{TMDB_NOTICE}</p>
-      <p><button type="button" className="hm-pill" onClick={props.onBack}>Back</button></p>
-    </main>
+      {props.onBack ? <p><button type="button" className="hm-pill" onClick={props.onBack}>Back</button></p> : null}
+    </section>
   );
 }

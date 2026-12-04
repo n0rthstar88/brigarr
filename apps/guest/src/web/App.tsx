@@ -58,13 +58,14 @@ export function App() {
 
   // An invite link works signed in or out; after joining, the person is signed in (6d).
   if (route.page === 'join') return <><JoinPage code={route.code} onJoined={(s) => { setSession(s); history.replaceState(null, '', '/guide'); setRoute({ page: 'guide', firstRun: true }); }} />{footer}</>;
-  // About works signed out too (the sign-in page links it); it says nothing about the library.
-  if (route.page === 'about') return <><AboutPage info={info} onBack={() => go({ page: 'home' })} />{footer}</>;
   if (!session) return <p className="hm-muted g-loading">Loading…</p>;
+  // About works signed out too (the sign-in page links it), as a page of its own; it says nothing about the library.
+  if (route.page === 'about' && !session.signedIn) return <><main className="hm-main g-main"><AboutPage info={info} onBack={() => go({ page: 'home' })} /></main>{footer}</>;
   if (!session.signedIn) return <><SignInPage kidsLocked={session.kidsLocked} onSignedIn={setSession} />{footer}</>;
 
-  const tabs: { page: 'home' | 'search' | 'requests' | 'guide' | 'account'; label: string }[] = [
+  const tabs: { page: 'home' | 'search' | 'requests' | 'guide' | 'account' | 'about'; label: string }[] = [
     { page: 'home', label: 'Home' }, { page: 'search', label: 'Search' }, { page: 'requests', label: 'Requests' }, { page: 'guide', label: 'How to watch' }, { page: 'account', label: 'Account & Settings' },
+    { page: 'about', label: 'About' },
   ];
   return (
     <div className="g-shell">
@@ -84,6 +85,7 @@ export function App() {
         {route.page === 'person' ? <PersonPage id={route.id} onOpen={open} /> : null}
         {route.page === 'requests' ? <RequestsPage viewer={session.viewer} onOpen={open} /> : null}
         {route.page === 'account' ? <AccountPage session={session} onChanged={refresh} /> : null}
+        {route.page === 'about' ? <AboutPage info={info} /> : null}
         {route.page === 'guide' ? <GuidePage {...(route.firstRun ? { firstRun: true } : {})} onDone={() => go({ page: 'home' })} /> : null}
       </main>
       {footer}
