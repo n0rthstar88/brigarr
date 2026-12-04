@@ -17,6 +17,14 @@ import { maskJoinUrl } from './join';
 import { createGuestRequests } from './requests';
 import { createMailer } from './mailer';
 import { createNotifier } from './notify';
+import { parseBuildInfo, type BuildInfo } from '@brigarr/contracts';
+
+/** The image's build facts (Dockerfile writes /app/build-info.json); a missing or broken file is no facts. */
+function buildFacts(version: string, repo: string | null): BuildInfo {
+  let raw: unknown = null;
+  try { raw = JSON.parse(readFileSync(process.env.BUILD_INFO_FILE ?? '/app/build-info.json', 'utf8')); } catch { raw = null; }
+  return parseBuildInfo(raw, { version, repo });
+}
 
 async function main() {
   const boot = guestBootstrap(process.env);
@@ -68,7 +76,7 @@ async function main() {
   const app = await buildGuestServer({
     signinLook,
     traffic: { counter: traffic, trusted: trustedBy(cfg.trustProxy), tunnel: trustedBy(cfg.cfTunnelFrom) },
-    version: cfg.version, auth, catalog, images, imageKey: cfg.sessionKey, requests, notifier, join: adminApi,
+    version: cfg.version, about: buildFacts(cfg.version, cfg.repo), auth, catalog, images, imageKey: cfg.sessionKey, requests, notifier, join: adminApi,
     theme: createThemeStore({ db, defaultTheme: async () => (adminApi ? (await adminApi.look()).defaultTheme : DEFAULT_THEME) }),
     ...(adminApi ? { guide: { source: adminApi, jellyfinUrl: cfg.publicJellyfinUrl, siteUrl: cfg.siteUrl } } : {}),
     webDir: process.env.WEB_DIR ?? join(process.cwd(), 'dist/web'),

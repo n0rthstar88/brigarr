@@ -1,3 +1,4 @@
+import { parseBuildInfo } from '@brigarr/contracts';
 import secureSession from '@fastify/secure-session';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import * as client from 'openid-client';
@@ -122,7 +123,7 @@ export function createAuth(config: Config, oidc: OidcLike | null = config.oidc ?
 
     const page = (reply: FastifyReply, code: number, v: Partial<Parameters<typeof signInHtml>[0]>) =>
       reply.code(code).type('text/html; charset=utf-8').header('cache-control', 'no-store')
-        .send(signInHtml({ oidc: !!oidc, next: null, error: null, needCode: false, ...v }));
+        .send(signInHtml({ oidc: !!oidc, next: null, error: null, needCode: false, about: parseBuildInfo(null, { version: process.env.APP_VERSION ?? 'dev', repo: config.brigarrRepo }), ...v }));
     const startSession = (req: FastifyRequest, user: { id: number; username: string }) =>
       req.session.set('admin', { sub: `local:${user.id}`, name: user.username, groups: [config.adminGroup], expiresAt: now() + SESSION_HOURS * 3600_000 });
 

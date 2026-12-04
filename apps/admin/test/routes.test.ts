@@ -94,6 +94,19 @@ describe('routes', () => {
     expect(res.json()).toMatchObject({ ok: true, version: '0.1.0' });
   });
 
+  it('about: the build facts, signed in only', async () => {
+    const about = { version: '0.19.0', commit: 'abc1234', buildDate: '2026-12-04T10:00:00Z', repo: 'n0rthstar88/brigarr' };
+    const out = await setup({ allow: false, extra: { about } });
+    expect((await out.inject({ method: 'GET', url: '/api/about' })).statusCode).toBe(401);
+    const ok = await setup({ allow: true, extra: { about } });
+    const res = await ok.inject({ method: 'GET', url: '/api/about' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(about);
+    // Without build facts the version alone, from the server's own version.
+    expect((await (await setup({ allow: true })).inject({ method: 'GET', url: '/api/about' })).json())
+      .toEqual({ version: '0.1.0', commit: null, buildDate: null, repo: 'n0rthstar88/brigarr' });
+  });
+
   it('a /settings/<tab> link opens that tab in the app (polish: Discord links)', async () => {
     const app = await setup();
     const res = await app.inject({ method: 'GET', url: '/settings/indexers' });

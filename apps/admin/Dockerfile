@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile \
  && cp -r apps/admin/dist /out/dist
 
 FROM ${NODE_IMAGE}
-ARG APP_VERSION=0.18.0
+ARG APP_VERSION=0.19.0
 ENV NODE_ENV=production \
     APP_VERSION=${APP_VERSION} \
     WEB_DIR=/app/dist/web \
@@ -25,6 +25,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build --chown=0:0 /out /app
+# Build facts for the footer and About (2026-12-04). After the app COPY, so a code change always re-runs it.
+ARG BUILD_COMMIT=
+RUN printf '{"commit":"%s","date":"%s"}' "$BUILD_COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > /app/build-info.json
 RUN mkdir -p /config && chown 1000:1000 /config
 USER 1000:1000
 VOLUME /config

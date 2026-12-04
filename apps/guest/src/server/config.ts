@@ -25,6 +25,7 @@ export interface GuestConfig {
   siteUrl: string;
   https: { certFile: string; keyFile: string } | null;
   version: string;
+  repo: string | null;
   secretValues: string[];
 }
 
@@ -45,6 +46,8 @@ const Env = z.object({
   HTTPS_CERT_FILE: z.string().min(1).optional(),
   HTTPS_KEY_FILE: z.string().min(1).optional(),
   APP_VERSION: z.string().default('dev'),
+  /** GitHub owner/name for the footer's source links (as the admin's BRIGARR_REPO). */
+  BRIGARR_REPO: z.preprocess((v) => (v === '' ? undefined : v), z.string().regex(/^[\w.-]+\/[\w.-]+$/).optional()),
   TRUST_PROXY: z.string().default(''),
   CF_TUNNEL_FROM: z.string().default(''),
   SMTP_HOST: z.string().min(1).default('smtp.gmail.com'),
@@ -117,6 +120,7 @@ export function loadGuestConfig(env: NodeJS.ProcessEnv): GuestConfig {
     adminApi: e.ADMIN_API_URL && e.GUEST_API_TOKEN ? { url: e.ADMIN_API_URL, token: e.GUEST_API_TOKEN } : null,
     https: e.HTTPS_CERT_FILE && e.HTTPS_KEY_FILE ? { certFile: e.HTTPS_CERT_FILE, keyFile: e.HTTPS_KEY_FILE } : null,
     version: e.APP_VERSION,
+    repo: e.BRIGARR_REPO ?? null,
     secretValues: [e.JELLYFIN_API_KEY, e.TMDB_TOKEN, e.GUEST_SESSION_KEY, ...(e.GUEST_API_TOKEN ? [e.GUEST_API_TOKEN] : []), ...(e.SMTP_PASSWORD ? [e.SMTP_PASSWORD, e.SMTP_PASSWORD.replace(/\s+/g, '')] : [])],
   };
 }

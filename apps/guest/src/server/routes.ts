@@ -1,6 +1,6 @@
 import { registerTraffic, type Traffic } from './traffic';
 import fastifyStatic from '@fastify/static';
-import { GuestRequestBody, MediaKind, SearchQuery, type GuideInfo, type Viewer } from '@brigarr/contracts';
+import { GuestRequestBody, MediaKind, SearchQuery, parseBuildInfo, type BuildInfo, type GuideInfo, type Viewer } from '@brigarr/contracts';
 import { existsSync } from 'node:fs';
 import Fastify, { type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import { z } from 'zod';
@@ -16,6 +16,8 @@ import type { ThemeStore } from './theme';
 
 export interface GuestServerDeps {
   version: string;
+  /** The image's build facts (footer, About); the version alone when absent. */
+  about?: BuildInfo;
   /** Phase 7c: count visits (Cloudflare's IP/country believed only from the trusted proxy). */
   traffic?: { counter: Traffic; trusted: (addr: string) => boolean; tunnel: (addr: string) => boolean };
   auth: {
@@ -84,6 +86,8 @@ export async function buildGuestServer(deps: GuestServerDeps) {
   }
 
   app.get('/api/health', async () => ({ ok: true, version: deps.version }));
+  const about: BuildInfo = deps.about ?? parseBuildInfo(null, { version: deps.version, repo: null });
+  app.get('/api/about', async () => about);
   const signinLook = deps.signinLook;
   app.get('/api/signin-look', async () => (signinLook ? signinLook().catch(() => ({ title: '', subtitle: '', notice: '', disclaimer: '' })) : { title: '', subtitle: '', notice: '', disclaimer: '' }));
 

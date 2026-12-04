@@ -5,7 +5,7 @@ import {
   ALLOWED_720, AddLinkBody, GrabBody, ReleaseTarget, ImportKey, AddTitleBody, ApplyBody, AutoDeleteSetting, HeldDecision, HookRequest, ImportFilesBody, ImportTarget, KeyBody, MAX_NZB_BYTES, RemoveBody, MoveRequest, BRIGARR_FORMATS, BRIGARR_PROFILE_NAME, BRIGARR_PROFILE_SETTINGS, CUTOFF_GROUP, Layout, LibraryQuery, PlanKind, TargetSection,
   type JellyfinUserAudit, type WatchHistoryCount,
   type LockState,
-  NewInviteBody,
+  NewInviteBody, parseBuildInfo, type BuildInfo,
 } from '@brigarr/contracts';
 import { z } from 'zod';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -47,6 +47,8 @@ import { registerSecurity } from './security';
 export interface ServerDeps {
   config: Config;
   version: string;
+  /** The image's build facts (footer, About); the version alone when absent. */
+  about?: BuildInfo;
   library: LibraryService;
   /** Audit F10: start the background sorting of new titles (main's loop does the same after each refresh). */
   sortNew?: () => void;
@@ -154,6 +156,8 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   const admin = { preHandler: deps.auth.requireAdmin };
 
   app.get('/api/health', async () => ({ ok: true, version: deps.version }));
+  const about: BuildInfo = deps.about ?? parseBuildInfo(null, { version: deps.version, repo: null });
+  app.get('/api/about', admin, async () => about);
 
   // Called by the SABnzbd script, not a browser: hook token instead of a session (never requireAdmin).
   app.post('/api/hook/sab', { bodyLimit: 8192 }, async (req, reply) => {

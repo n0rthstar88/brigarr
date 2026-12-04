@@ -1,8 +1,19 @@
 /** The admin sign-in page (built-in accounts). Plain HTML + a stylesheet: it must work before anyone is signed in. */
 
+import { DEFAULT_REPO, TMDB_NOTICE, licenceUrl, repoUrl, sourceUrl, type BuildInfo } from '@brigarr/contracts';
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-export interface SignInView { oidc: boolean; next: string | null; error: string | null; needCode: boolean }
+export interface SignInView { oidc: boolean; next: string | null; error: string | null; needCode: boolean; about?: BuildInfo }
+
+const out = 'target="_blank" rel="noopener noreferrer"';
+
+/** The site footer (James 2026-12-04: every page, sign-in included), as plain HTML. */
+function footerHtml(a: BuildInfo | undefined): string {
+  const repo = a?.repo ?? DEFAULT_REPO;
+  const name = a ? `Brigarr ${esc(a.version)}` : 'Brigarr';
+  return `<footer class="foot"><p>${name} · <a href="${esc(repoUrl(repo))}" ${out}>GitHub</a> · <a href="${esc(sourceUrl(repo, a?.version ?? 'dev'))}" ${out}>Source code</a> · <a href="${esc(licenceUrl(repo))}" ${out}>AGPL-3.0</a></p><p>${TMDB_NOTICE}</p></footer>`;
+}
 
 export function signInHtml(v: SignInView): string {
   const next = v.next ? `<input type="hidden" name="next" value="${esc(v.next)}">` : '';
@@ -16,7 +27,7 @@ export function signInHtml(v: SignInView): string {
 ${v.error ? `<p class="err" role="alert">${esc(v.error)}</p>` : ''}
 <form method="post" action="/auth/local">${fields}${next}<button type="submit">${v.needCode ? 'Check code' : 'Sign in'}</button></form>
 ${v.oidc && !v.needCode ? `<p class="alt"><a href="/auth/login${v.next ? `?next=${encodeURIComponent(v.next)}` : ''}">Sign in with your single sign-on instead</a></p>` : ''}
-</main></body></html>`;
+</main>${footerHtml(v.about)}</body></html>`;
 }
 
 export const SIGNIN_CSS = `
@@ -27,5 +38,6 @@ h1 { margin: 0 0 4px; font-size: 26px; } .lede { margin: 0 0 16px; color: #a0a9b
 label { display: grid; gap: 6px; margin: 0 0 12px; color: #c4cbd8; font-size: 13px; }
 input { font: inherit; color: #e8ecf3; background: #131925; border: 1px solid #1f2836; border-radius: 10px; padding: 9px 12px; }
 button { width: 100%; font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 12px; padding: 10px 18px; background: linear-gradient(135deg, #6553e6, #3b68e0); cursor: pointer; }
+.foot { align-self: end; padding: 18px 12px; color: #a0a9ba; font-size: 12px; text-align: center; } .foot p { margin: 2px 0; }
 .err { color: #f87171; margin: 0 0 12px; } .alt { margin: 14px 0 0; text-align: center; } a { color: #9db7ff; }
 `;

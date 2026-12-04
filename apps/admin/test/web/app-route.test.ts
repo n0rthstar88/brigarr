@@ -21,6 +21,7 @@ describe('admin page in the address (a refresh stays on the page)', () => {
     expect(routeFromHash('#/settings/indexers')).toEqual({ page: 'settings', tab: 'indexers' });
     expect(routeFromHash('#/settings')).toEqual({ page: 'settings', tab: 'requests' });
     expect(routeFromHash('#/settings/nope')).toEqual({ page: 'settings', tab: 'requests' });
+    expect(routeFromHash('#/settings/about')).toEqual({ page: 'settings', tab: 'about' });
   });
 
   it('a move batch is kept in the address', () => {

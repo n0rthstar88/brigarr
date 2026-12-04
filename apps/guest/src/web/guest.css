@@ -9,6 +9,7 @@
 @media (min-width: 720px) {
   .g-shell { padding-bottom: 0; display: grid; grid-template-columns: 180px 1fr; grid-template-rows: auto 1fr; }
   .g-top { grid-column: 1 / -1; }
+  .g-shell > .hm-footer { grid-column: 1 / -1; }
   .g-tabs { position: sticky; top: 52px; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); height: calc(100vh - 52px); padding: 12px 8px; }
   .g-tabs .hm-it { justify-content: flex-start; padding: 8px 12px; }
 }

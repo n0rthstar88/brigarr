@@ -1,6 +1,8 @@
 import { AppSidebar } from './components/AppSidebar';
 
 import { useEffect, useState } from 'react';
+import { WithFooter } from './components/WithFooter';
+export { WithFooter } from './components/WithFooter';
 import { NavigateProvider } from './running';
 import { signOut } from './api';
 import { AccountsPage } from './pages/Accounts';
@@ -49,7 +51,7 @@ export function hashFor(r: Route): string {
 
 export function App() {
   // Setup wizard: bootstrap mode serves only /setup; the full app shows the wizard until it's finished.
-  if (window.location.pathname.startsWith('/setup')) return <BootstrapSetup />;
+  if (window.location.pathname.startsWith('/setup')) return <WithFooter><BootstrapSetup /></WithFooter>;
   return <WizardGate><MainApp /></WizardGate>;
 }
 
@@ -81,7 +83,7 @@ function MainApp() {
     setPage(next);
   };
   const onTab = (t: SettingsTab) => go('settings', { tab: t });
-  return <NavigateProvider value={go}>{pageFor(page, go, batchId, tab, onTab)}</NavigateProvider>;
+  return <NavigateProvider value={go}><WithFooter onNavigate={go}>{pageFor(page, go, batchId, tab, onTab)}</WithFooter></NavigateProvider>;
 }
 
 /** Users: accounts only (request and Discord settings moved to Settings in phase 8c). */

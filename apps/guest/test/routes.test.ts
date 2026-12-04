@@ -1,5 +1,8 @@
 import type { Viewer } from '@brigarr/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildGuestServer } from '../src/server/routes';
 import { signImage } from '../src/server/imgsig';
@@ -10,7 +13,7 @@ const sig = (size: string, file: string, k: string, id: number) => signImage(IMG
 
 const kid: Viewer = { guestId: 2, jellyfinId: 'k', name: 'Kids', role: 'kid', kidsProfile: false };
 
-async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createError?: GuestError } = {}) {
+async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createError?: GuestError; webDir?: string } = {}) {
   const calls: string[] = [];
   const auth = {
     register: async () => {},
@@ -32,7 +35,7 @@ async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createErro
     approvals: () => [],
     decide: async (_v: Viewer, id: number, b: unknown) => { calls.push(`decide:${id}:${JSON.stringify(b)}`); },
   };
-  const app = await buildGuestServer({ version: '0.7.0', auth, catalog, images, imageKey: IMG_KEY, requests });
+  const app = await buildGuestServer({ version: '0.7.0', auth, catalog, images, imageKey: IMG_KEY, requests, ...(o.webDir ? { webDir: o.webDir } : {}) });
   return { app, calls };
 }
 
@@ -40,6 +43,26 @@ describe('guest routes', () => {
   it('health is public and carries the version', async () => {
     const { app } = await server(false);
     expect((await app.inject({ method: 'GET', url: '/api/health' })).json()).toEqual({ ok: true, version: '0.7.0' });
+  });
+
+  it('/about is served the page without a session (the web app routes it)', async () => {
+    const web = mkdtempSync(join(tmpdir(), 'brigarr-web-'));
+    try {
+      writeFileSync(join(web, 'index.html'), '<!doctype html><div id="root"></div>');
+      const { app } = await server(false, { webDir: web });
+      const res = await app.inject({ method: 'GET', url: '/about' });
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toContain('<div id="root">');
+    } finally {
+      rmSync(web, { recursive: true, force: true });
+    }
+  });
+
+  it('about is public and carries only the build facts', async () => {
+    const { app } = await server(false);
+    const res = await app.inject({ method: 'GET', url: '/api/about' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ version: '0.7.0', commit: null, buildDate: null, repo: 'n0rthstar88/brigarr' });
   });
 
   it('need a session', async () => {

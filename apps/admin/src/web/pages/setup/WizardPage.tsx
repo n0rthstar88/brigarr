@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { STEP_LEDE, STEP_TITLE, type StepId } from './copy';
 import { SetupLayout } from './Setup';
+import { WithFooter } from '../../components/WithFooter';
 import { wizardApi, type WizardStatus } from './setup-api';
 import { StepApps } from './StepApps';
 import { StepCheck } from './StepCheck';
@@ -93,6 +94,7 @@ export function WizardGate(props: { children: ReactNode }) {
   if (restarting) return <RestartingScreen />;
   if (status === null) return <p className="hm-muted hm-setup-alone">Loading…</p>;
   if (status === 'none' || !show) return <>{props.children}</>;
-  return <WizardPage key={asked ?? 'auto'} status={status} onChanged={load} {...(asked && asked !== 'open' ? { start: asked } : {})}
-    onSkipAll={() => { sessionStorage.setItem(SKIP_KEY, '1'); setSkipped(true); setAsked(null); if (window.location.hash.startsWith('#/setup')) window.location.hash = ''; }} />;
+  // The footer too (James 2026-12-04: every page); without About, since the app's pages aren't open yet.
+  return <WithFooter><WizardPage key={asked ?? 'auto'} status={status} onChanged={load} {...(asked && asked !== 'open' ? { start: asked } : {})}
+    onSkipAll={() => { sessionStorage.setItem(SKIP_KEY, '1'); setSkipped(true); setAsked(null); if (window.location.hash.startsWith('#/setup')) window.location.hash = ''; }} /></WithFooter>;
 }

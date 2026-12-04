@@ -8,8 +8,9 @@ import { ProvidersTab } from './settings/Providers';
 import { LookTab, SigninLookPanel } from './settings/Look';
 import { SignInTab } from './settings/SignIn';
 import { ConnectionsTab } from './settings/Connections';
+import { AboutTab } from './settings/About';
 
-export type SettingsTab = 'requests' | 'discord' | 'indexers' | 'providers' | 'look' | 'connections' | 'signin';
+export type SettingsTab = 'requests' | 'discord' | 'indexers' | 'providers' | 'look' | 'connections' | 'signin' | 'about';
 
 export const SETTINGS_TABS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'requests', label: 'Requests' },
@@ -19,6 +20,7 @@ export const SETTINGS_TABS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'look', label: 'Look' },
   { id: 'connections', label: 'Connections' },
   { id: 'signin', label: 'Sign-in' },
+  { id: 'about', label: 'About' },
 ];
 
 export function isSettingsTab(x: unknown): x is SettingsTab {
@@ -32,6 +34,7 @@ function tabBody(tab: SettingsTab): ReactNode {
   if (tab === 'providers') return <ProvidersTab />;
   if (tab === 'look') return <><LookTab /><SigninLookPanel /></>;
   if (tab === 'signin') return <SignInTab />;
+  if (tab === 'about') return <AboutTab />;
   return <ConnectionsTab />;
 }
 

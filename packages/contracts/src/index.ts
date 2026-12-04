@@ -16,3 +16,4 @@ export * from './updates';
 export * from './alerts';
 export * from './status';
 export * from './settings';
+export * from './about';

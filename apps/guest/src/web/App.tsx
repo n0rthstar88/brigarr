@@ -1,8 +1,9 @@
 import type { MediaKind, SessionInfo, TitleCard } from '@brigarr/contracts';
-import { Logo } from '@brigarr/ui';
+import { Logo, SiteFooter, useAbout } from '@brigarr/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { getSession, getTheme } from './api';
 import { applyTheme } from '@brigarr/ui/src/themes';
+import { AboutPage } from './pages/About';
 import { AccountPage } from './pages/Account';
 import { GuidePage } from './pages/Guide';
 import { HomePage } from './pages/Home';
@@ -13,7 +14,7 @@ import { SearchPage } from './pages/Search';
 import { SignInPage } from './pages/SignIn';
 import { TitlePage } from './pages/Title';
 
-type Route = { page: 'join'; code: string } | { page: 'guide'; firstRun?: boolean } | { page: 'home' } | { page: 'search' } | { page: 'account' } | { page: 'requests' } | { page: 'title'; kind: MediaKind; id: number } | { page: 'person'; id: number };
+type Route = { page: 'join'; code: string } | { page: 'about' } | { page: 'guide'; firstRun?: boolean } | { page: 'home' } | { page: 'search' } | { page: 'account' } | { page: 'requests' } | { page: 'title'; kind: MediaKind; id: number } | { page: 'person'; id: number };
 
 export function parseRoute(path: string): Route {
   const j = /^\/join\/([A-Za-z0-9_-]{20,100})$/.exec(path);
@@ -22,6 +23,7 @@ export function parseRoute(path: string): Route {
   if (t) return { page: 'title', kind: t[1] as MediaKind, id: Number(t[2]) };
   const p = /^\/person\/(\d{1,9})$/.exec(path);
   if (p) return { page: 'person', id: Number(p[1]) };
+  if (path === '/about') return { page: 'about' };
   if (path === '/guide') return { page: 'guide' };
   if (path === '/search') return { page: 'search' };
   if (path === '/account') return { page: 'account' };
@@ -50,11 +52,16 @@ export function App() {
   }, []);
   const go = (r: Route) => { history.pushState(null, '', pathOf(r)); setRoute(r); scrollTo(0, 0); };
   const open = (c: TitleCard) => go({ page: 'title', kind: c.kind, id: c.tmdbId });
+  const info = useAbout();
+  // Every page ends with the footer (James 2026-12-04); its About opens /about, signed in or out.
+  const footer = <SiteFooter info={info} onAbout={() => go({ page: 'about' })} />;
 
   // An invite link works signed in or out; after joining, the person is signed in (6d).
-  if (route.page === 'join') return <JoinPage code={route.code} onJoined={(s) => { setSession(s); history.replaceState(null, '', '/guide'); setRoute({ page: 'guide', firstRun: true }); }} />;
+  if (route.page === 'join') return <><JoinPage code={route.code} onJoined={(s) => { setSession(s); history.replaceState(null, '', '/guide'); setRoute({ page: 'guide', firstRun: true }); }} />{footer}</>;
+  // About works signed out too (the sign-in page links it); it says nothing about the library.
+  if (route.page === 'about') return <><AboutPage info={info} onBack={() => go({ page: 'home' })} />{footer}</>;
   if (!session) return <p className="hm-muted g-loading">Loading…</p>;
-  if (!session.signedIn) return <SignInPage kidsLocked={session.kidsLocked} onSignedIn={setSession} />;
+  if (!session.signedIn) return <><SignInPage kidsLocked={session.kidsLocked} onSignedIn={setSession} />{footer}</>;
 
   const tabs: { page: 'home' | 'search' | 'requests' | 'guide' | 'account'; label: string }[] = [
     { page: 'home', label: 'Home' }, { page: 'search', label: 'Search' }, { page: 'requests', label: 'Requests' }, { page: 'guide', label: 'How to watch' }, { page: 'account', label: 'Account & Settings' },
@@ -79,6 +86,7 @@ export function App() {
         {route.page === 'account' ? <AccountPage session={session} onChanged={refresh} /> : null}
         {route.page === 'guide' ? <GuidePage {...(route.firstRun ? { firstRun: true } : {})} onDone={() => go({ page: 'home' })} /> : null}
       </main>
+      {footer}
     </div>
   );
 }

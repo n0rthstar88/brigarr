@@ -1,4 +1,5 @@
 import type {
+  BuildInfo,
   ImportAllResult,
   AlertKind, DiscordStatus,
   ApplyBody, ApplyRun, BrigarrFormat, ChangePlan, Drive, Layout, PlanKind,
@@ -220,6 +221,11 @@ export function saveSigninLook(s: SigninLookSettings): Promise<SigninLookSetting
 }
 
 export interface Connection { app: string; address: string | null; keySet: boolean; reachable: boolean; version: string | null; writes: 'on' | 'off' | 'read-only'; offReason: string | null }
+/** The running build (footer, Settings → About). */
+export function getAbout(): Promise<BuildInfo> {
+  return call('/api/about');
+}
+
 export function getConnections(): Promise<{ apps: Connection[] }> {
   return call('/api/settings/connections');
 }

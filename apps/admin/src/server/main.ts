@@ -1,4 +1,4 @@
-import type { TrafficSnapshot } from '@brigarr/contracts';
+import { parseBuildInfo, type BuildInfo, type TrafficSnapshot } from '@brigarr/contracts';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ArrWriter, HelperClient, JellyfinClient, GitHubReleases, JellyfinAccounts, JellyfinGuest, JellyfinWriter, UpdaterClient, ProwlarrClient, RadarrClient, SabClient, SonarrClient, SeerrWriter, TmdbClient, guestRole, toRadarrItem, toSonarrItem } from '@brigarr/clients';
@@ -51,6 +51,13 @@ import { readingsFrom } from './alerts/drives';
 import { createInviteService } from './invite-service';
 import { createUpdatesService } from './updates-service';
 import { startup, type Boot } from './boot';
+
+/** The image's build facts (Dockerfile writes /app/build-info.json); a missing or broken file is no facts. */
+function buildFacts(version: string, repo: string | null): BuildInfo {
+  let raw: unknown = null;
+  try { raw = JSON.parse(readFileSync(process.env.BUILD_INFO_FILE ?? '/app/build-info.json', 'utf8')); } catch { raw = null; }
+  return parseBuildInfo(raw, { version, repo });
+}
 
 /** Locked store: answer health and a plain sentence, change nothing. */
 async function serveLocked(reason: string, port: number): Promise<void> {
@@ -354,6 +361,7 @@ async function main() {
     batches,
     lock,
     version: process.env.APP_VERSION ?? 'dev',
+    about: buildFacts(process.env.APP_VERSION ?? 'dev', config.brigarrRepo),
     library,
     classification,
     jellyfin,

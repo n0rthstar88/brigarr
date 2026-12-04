@@ -15,6 +15,8 @@ vi.mock('../../src/web/api', () => ({
   getSigninLook: vi.fn(async () => ({ title: '', subtitle: '', notice: '' })),
   saveSigninLook: vi.fn(async (s: unknown) => s),
   getConnections: vi.fn(async () => ({ apps: [] })),
+  getAbout: vi.fn(async () => ({ version: '0.19.0', commit: null, buildDate: null, repo: 'n0rthstar88/brigarr' })),
+  getUpdates: vi.fn(async () => ({ rows: [] })),
   signOut: vi.fn(),
 }));
 import { SettingsPage, type SettingsTab } from '../../src/web/pages/Settings';
@@ -29,9 +31,9 @@ function show(tab: SettingsTab) {
 }
 
 describe('settings page', () => {
-  it('shows seven tabs in order (wizard adds Sign-in)', () => {
+  it('shows eight tabs in order (wizard adds Sign-in, About last)', () => {
     show('requests');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Requests', 'Discord', 'Indexers', 'Usenet providers', 'Look', 'Connections', 'Sign-in']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Requests', 'Discord', 'Indexers', 'Usenet providers', 'Look', 'Connections', 'Sign-in', 'About']);
     expect(screen.getByRole('tab', { name: 'Requests' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -52,7 +54,7 @@ describe('settings page', () => {
   });
 
   it('every tab shows its own panel (8c: all six built)', async () => {
-    for (const [tab, heading] of [['indexers', 'Indexers'], ['providers', 'Usenet providers'], ['look', 'Look'], ['connections', 'Connections']] as const) {
+    for (const [tab, heading] of [['indexers', 'Indexers'], ['providers', 'Usenet providers'], ['look', 'Look'], ['connections', 'Connections'], ['about', 'About']] as const) {
       show(tab);
       expect(await screen.findByRole('heading', { name: heading, level: 3 })).toBeTruthy();
       expect(screen.queryByText('Coming in this phase')).toBeNull();
