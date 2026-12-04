@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b8cff"></a>
-  <img alt="Version 0.17.2" src="https://img.shields.io/badge/version-0.17.2-7c6cf6">
+  <img alt="Version 0.17.3" src="https://img.shields.io/badge/version-0.17.3-7c6cf6">
   <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20own%20library-26307a">
   <img alt="Docker Compose" src="https://img.shields.io/badge/runs%20on-Docker%20Compose-1d2459">
 </p>

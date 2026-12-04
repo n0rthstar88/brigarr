@@ -14,7 +14,14 @@ import {
 /** After-download check rules. Pure: no I/O. */
 
 const VIDEO_EXT = /\.(mkv|mk3d|mp4|m4v|avi|ts|m2ts|mts|webm|wmv|asf|mov|mpg|mpeg|m2v|vob|flv|ogm|divx|xvid|3gp|rmvb)$/i;
-const JUNK_EXT = /\.(exe|bat|cmd|scr|msi|com|lnk|js|vbs|ps1|rar|zip|7z|r\d\d)$/i;
+const JUNK_EXT = /\.(exe|bat|cmd|scr|msi|com|lnk|js|vbs|ps1|zip|7z)$/i;
+/**
+ * RAR set parts (.rar, .r00–.r999). SABnzbd keeps them when a category doesn't delete after unpacking, and its cleanup
+ * list only knows .rar/.r00/.r01, so old-style sets leave .r02 and up next to the unpacked video. They are side files:
+ * a job of only RAR parts (unpack failed) still has no video and is held bad.
+ */
+const RAR_PART = /\.(rar|r\d{2,3})$/i;
+const LEFTOVER_ARCHIVE = 'Leftover archive part';
 /** Files known to be harmless side files: not probed, pass with a note. Every other non-junk file is probed (R32). */
 const HARMLESS_EXT = /\.(nfo|srt|ass|ssa|sub|idx|sup|vtt|txt|jpg|jpeg|png|sfv|md5|nzb|par2|url)$/i;
 const SAMPLE = /(^|[\W_])sample([\W_]|$)/i;
@@ -29,7 +36,7 @@ const MAX_FILE_BYTES = 30_000_000_000;
 const MB = 1_000_000;
 
 export const isVideoName = (name: string): boolean => VIDEO_EXT.test(name);
-export const isHarmlessName = (name: string): boolean => HARMLESS_EXT.test(name);
+export const isHarmlessName = (name: string): boolean => HARMLESS_EXT.test(name) || RAR_PART.test(name);
 export const isJunkName = (name: string): boolean => JUNK_EXT.test(name);
 
 const englishCodes = new Set(LANGUAGE_CODES.English);
@@ -67,6 +74,7 @@ export function checkFile(file: ProbeFile, exp: Expectation): FileCheck {
 
   if (JUNK_EXT.test(file.name)) return { ...base, verdict: 'bad', reasons: ['junk'] };
   if (SAMPLE.test(file.name)) return { ...base, verdict: 'bad', reasons: ['sample'] };
+  if (RAR_PART.test(file.name)) return { ...base, language: 'english', notes: [LEFTOVER_ARCHIVE] };
   if (isHarmlessName(file.name)) return { ...base, language: 'english', notes: ['Not a video file'] };
 
   const reasons: BadReason[] = [];

@@ -1,6 +1,6 @@
 import type { Expectation, FileCheck, ProbeFile, ProbeStream } from '@brigarr/contracts';
 import { describe, expect, it } from 'vitest';
-import { checkFile, guessEpisodes, isApprovable, jobVerdict } from '../src/server/check-rules';
+import { checkFile, guessEpisodes, isApprovable, isHarmlessName, jobVerdict } from '../src/server/check-rules';
 
 const video = (width = 1920, height = 1080): ProbeStream => ({
   index: 0, type: 'video', codec: 'h264', language: null, title: null, forced: false, width, height,
@@ -199,9 +199,35 @@ describe('checkFile sample and junk', () => {
     expect(jobVerdict([fc('info.nfo', 'pass')])).toEqual({ verdict: 'held', reason: 'bad' });
     expect(jobVerdict([])).toEqual({ verdict: 'held', reason: 'bad' });
   });
-  it('treats .r00 as junk and the word sample inside another word as fine', () => {
-    expect(checkFile(file([], { name: 'x.r00' }), exp()).reasons).toEqual(['junk']);
+  it('treats the word sample inside another word as fine', () => {
     expect(checkFile(file([video(), audio('eng')], { name: 'Samplerate.Show.S01E01.mkv' }), exp()).verdict).toBe('pass');
+  });
+  it('zip, 7z and executables stay junk', () => {
+    for (const name of ['x.zip', 'x.7z', 'x.exe', 'x.lnk']) expect(checkFile(file([], { name }), exp()).reasons, name).toEqual(['junk']);
+  });
+});
+
+describe('leftover RAR parts (old-style .rNN sets SABnzbd keeps after unpacking)', () => {
+  const parts = ['z.nation.s03e14.rar', 'z.nation.s03e14.r00', 'z.nation.s03e14.r02', 'z.nation.s03e14.r69', 'big.r100', 'x.part01.rar', 'X.R05'];
+  it('a RAR part is a harmless side file with a leftover note, not junk', () => {
+    for (const name of parts) {
+      const r = checkFile(file([], { name }), exp());
+      expect(r.verdict, name).toBe('pass');
+      expect(r.reasons, name).toEqual([]);
+      expect(r.notes, name).toContain('Leftover archive part');
+      expect(isHarmlessName(name), name).toBe(true);
+    }
+  });
+  it('an unpacked episode next to its RAR parts passes (the Z Nation S03E14 case)', () => {
+    const files = [fc('Z.Nation.S03E14.mkv', 'pass'), ...parts.map((n) => checkFile(file([], { name: n, path: `/d/${n}` }), exp()))];
+    expect(jobVerdict(files)).toEqual({ verdict: 'pass', reason: null });
+  });
+  it('RAR parts with no video (unpack failed) are still held bad', () => {
+    const files = parts.map((n) => checkFile(file([], { name: n, path: `/d/${n}` }), exp()));
+    expect(jobVerdict(files)).toEqual({ verdict: 'held', reason: 'bad' });
+  });
+  it('not every r-something extension is a RAR part', () => {
+    for (const name of ['x.rm', 'x.r', 'x.r0', 'x.rmvb']) expect(isHarmlessName(name), name).toBe(false);
   });
 });
 
