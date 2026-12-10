@@ -1,4 +1,4 @@
-import type { GuestRequest, GuestRequestBody, MediaKind, PersonDetails, Row, Seasons, SessionInfo, TitleCard, TitleDetails } from '@brigarr/contracts';
+import type { GuestRequest, GuestRequestBody, MediaKind, PersonDetails, Row, Seasons, SessionInfo, TitleCard, TitleDetails, GuestProgress } from '@brigarr/contracts';
 
 /** An answer the server gave in plain words (401/403/409/429/503...). */
 export class ApiError extends Error {
@@ -33,6 +33,7 @@ export const getHome = () => call<{ rows: Row[] }>('/api/home');
 export const search = (q: string) => call<{ results: TitleCard[] }>(`/api/search?q=${encodeURIComponent(q)}`);
 export const getTitle = (kind: MediaKind, id: number) => call<TitleDetails>(`/api/title/${kind}/${id}`);
 export const getPerson = (id: number) => call<PersonDetails>(`/api/person/${id}`);
+export const getProgress = (kind: MediaKind, id: number) => call<{ progress: GuestProgress | null }>(`/api/title/${kind}/${id}/progress`);
 
 export interface Approval { adminId: number; kind: MediaKind; tmdbId: number; title: string; seasons: Seasons | null; requester: string; state: string }
 export const getMyRequests = () => call<{ requests: GuestRequest[] }>('/api/requests');

@@ -56,7 +56,7 @@ describe('release picker', () => {
     renderSimple(<ReleasePicker target={MOVIE} onClose={() => {}} />);
     const row = (await screen.findAllByTestId('release-row'))[0]!;
     expect(within(row).getByText("Won't be picked: Not an upgrade; Language is not wanted")).toBeTruthy();
-    expect(within(row).queryByRole('button', { name: /Grab/ })).toBeNull();
+    expect(within(row).queryByRole('button', { name: 'Grab' })).toBeNull();
   });
 
   it('Grab asks first and posts target + guid + indexerId', async () => {
@@ -141,5 +141,26 @@ describe('Held copies: pick another release', () => {
     expect(body).toMatchObject({ reject: ['/data3/SABNZBD/held/n/Lo/lo.mkv'], pickMyself: true });
     fireEvent.click(await screen.findByRole('button', { name: /^Lo/ }));
     expect(await screen.findAllByTestId('release-row')).toHaveLength(1);
+  });
+
+  it('a rejected release offers Grab anyway, asks with the reasons, and posts anyway', async () => {
+    const fetchMock = mockFetch({
+      [releasesUrl]: () => [200, { releases: [rel({ allowed: false, rejections: ['WEBDL-480p is not wanted in profile'] })] }],
+      'POST /api/releases/grab': () => [200, { ok: true }],
+    });
+    renderSimple(<ReleasePicker target={MOVIE} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Grab anyway' }));
+    const confirm = screen.getByTestId('grab-confirm');
+    expect(within(confirm).getByText(/WEBDL-480p is not wanted in profile/)).toBeTruthy();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Yes, download it anyway' }));
+    await waitFor(() => expect(posts(fetchMock, '/api/releases/grab')).toHaveLength(1));
+    expect(JSON.parse((posts(fetchMock, '/api/releases/grab')[0]![1] as RequestInit).body as string)).toEqual({ target: { app: 'radarr', titleId: 5 }, guid: 'g1', indexerId: 7, anyway: true });
+  });
+
+  it('a blocklisted release has no Grab anyway', async () => {
+    mockFetch({ [releasesUrl]: () => [200, { releases: [rel({ allowed: false, rejections: ['Release is blocklisted'] })] }] });
+    renderSimple(<ReleasePicker target={MOVIE} onClose={() => {}} />);
+    await screen.findAllByTestId('release-row');
+    expect(screen.queryByRole('button', { name: /Grab/ })).toBeNull();
   });
 });

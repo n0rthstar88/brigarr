@@ -155,20 +155,23 @@ export function createProblemFixes(deps: ProblemFixesDeps) {
         if (jp.files.length && !deps.helper) throw new BadRequestError('Removing metadata files needs the Brigarr helper, which is not set up.');
         const jf = deps.jellyfin;
         return {
+          // A wrong match is only re-identified: Jellyfin runs a refresh queued before it afterwards, and that
+          // re-guesses the title from the file name (Talk to Me, 2026-12-04). A scan only follows removed files.
           steps: [
             ...jp.files.map((x) => `Helper: remove ${x} (a copy is kept)`),
-            ...jp.items.map((i) => `Jellyfin: full metadata refresh of item ${i.id}`),
-            ...(jp.reidentify ? jp.items.map((i) => `Jellyfin: re-identify item ${i.id} by ${jp.kind === 'movie' ? `TMDB ${jp.tmdb}` : `TVDB ${jp.tvdb}`}`) : []),
-            'Jellyfin: scan the libraries',
+            ...(jp.reidentify
+              ? jp.items.map((i) => `Jellyfin: match item ${i.id} to ${jp.kind === 'movie' ? `TMDB ${jp.tmdb}` : `TVDB ${jp.tvdb}`} (its metadata and poster are replaced)`)
+              : jp.items.map((i) => `Jellyfin: full metadata refresh of item ${i.id}`)),
+            ...(jp.files.length || !jp.reidentify ? ['Jellyfin: scan the libraries'] : []),
           ],
           touches: [...(jp.files.length ? (['helper'] as const) : []), 'jellyfin'],
           run: async () => {
             if (jp.files.length) await deps.helper!.removeMetadata(jp.files);
             for (const i of jp.items) {
-              await jf.refreshItem(i.id);
               if (jp.reidentify) await jf.reidentify(i.id, i.type, jp.kind === 'movie' ? { tmdb: jp.tmdb ?? undefined } : { tvdb: jp.tvdb ?? undefined });
+              else await jf.refreshItem(i.id);
             }
-            await jf.scan();
+            if (jp.files.length || !jp.reidentify) await jf.scan();
             return { removed: jp.files, items: jp.items.map((i) => i.id) };
           },
         };

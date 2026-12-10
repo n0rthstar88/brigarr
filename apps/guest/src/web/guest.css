@@ -82,3 +82,9 @@ a.hm-btn { display: inline-block; text-decoration: none; }
 .g-notice p { margin: 0; font-weight: 600; }
 .g-disclaimer { text-align: center; color: var(--mut); font-size: 13px; margin-top: 22px; }
 .g-signin-by { position: absolute; bottom: 14px; width: 100%; text-align: center; font-size: 11px; color: var(--dim, var(--mut)); opacity: .8; }
+
+/* "On the server" (read-only progress on the title page). */
+.g-seasons, .g-episodes { list-style: none; padding: 0; margin: 0; }
+.g-seasons > li { margin: 0 0 8px; }
+.g-episodes { margin: 8px 0 4px 12px; }
+.g-episodes li { padding: 3px 0; }

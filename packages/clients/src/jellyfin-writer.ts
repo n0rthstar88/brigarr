@@ -300,15 +300,20 @@ export class JellyfinWriter {
     await this.write('POST', `/Items/${q(id)}/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=Default&replaceAllMetadata=true&replaceAllImages=false`);
   }
 
-  /** Re-identifies an item by provider id (needs Jellyfin's internet metadata; jellyfin-test is offline, so unproven there). */
+  /** Re-identifies an item by provider id (needs Jellyfin's internet metadata; jellyfin-test is offline, so unproven there).
+   *  Applies the hit that carries the wanted id (not merely the first), and replaces the images: the wrong poster goes too. */
   async reidentify(id: string, type: 'Movie' | 'Series', ids: { tmdb?: number; tvdb?: number }): Promise<void> {
     const providerIds: Record<string, string> = {};
     if (ids.tmdb) providerIds.Tmdb = String(ids.tmdb);
     if (ids.tvdb) providerIds.Tvdb = String(ids.tvdb);
     const hits = await this.write('POST', `/Items/RemoteSearch/${type}`, { ItemId: id, SearchInfo: { ProviderIds: providerIds } });
-    const first = Array.isArray(hits) ? hits[0] : undefined;
-    if (!first || typeof first !== 'object') throw new ClientError('jellyfin', 're-identify found nothing');
-    await this.write('POST', `/Items/RemoteSearch/Apply/${q(id)}?replaceAllImages=false`, first);
+    const has = (h: unknown) => {
+      const p = (h && typeof h === 'object' ? (h as { ProviderIds?: Record<string, unknown> }).ProviderIds : undefined) ?? {};
+      return Object.entries(providerIds).some(([k, v]) => String(p[k] ?? '') === v);
+    };
+    const hit = Array.isArray(hits) ? hits.find(has) : undefined;
+    if (!hit || typeof hit !== 'object') throw new ClientError('jellyfin', 're-identify found nothing with that id');
+    await this.write('POST', `/Items/RemoteSearch/Apply/${q(id)}?replaceAllImages=true`, hit);
   }
 
 }

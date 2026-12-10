@@ -1,9 +1,9 @@
-import type { ChangesAnswer, GuideInfo, InviteKind, JoinBody, NewRequest, NewRequestAnswer, TrafficSnapshot } from '@brigarr/contracts';
+import { GuestProgress, type ChangesAnswer, type GuideInfo, type InviteKind, type JoinBody, type NewRequest, type NewRequestAnswer, type TrafficSnapshot } from '@brigarr/contracts';
 import type { JoinAdmin } from './join';
 import type { AdminApi } from './requests';
 
 /** The admin piece's internal API (own port and network, shared token). The guest piece's only route to the admin. */
-export function createAdminApi(o: { url: string; token: string; fetchImpl?: typeof fetch }): AdminApi & JoinAdmin & { guide(kind: InviteKind): Promise<GuideInfo>; traffic(s: TrafficSnapshot): Promise<void>; look(): Promise<{ defaultTheme: string; signin?: { title: string; subtitle: string; notice: string } }>; guestSettings(): Promise<{ ready: boolean; env: Record<string, string> }> } {
+export function createAdminApi(o: { url: string; token: string; fetchImpl?: typeof fetch }): AdminApi & JoinAdmin & { guide(kind: InviteKind): Promise<GuideInfo>; traffic(s: TrafficSnapshot): Promise<void>; look(): Promise<{ defaultTheme: string; signin?: { title: string; subtitle: string; notice: string } }>; guestSettings(): Promise<{ ready: boolean; env: Record<string, string> }>; progress(kind: 'movie' | 'show', tmdbId: number): Promise<GuestProgress | null> } {
   const base = o.url.replace(/\/+$/, '');
   async function call<T>(path: string, init?: { method: 'POST'; body: unknown }, timeoutMs = 30_000): Promise<T> {
     let res: Response;
@@ -34,5 +34,10 @@ export function createAdminApi(o: { url: string; token: string; fetchImpl?: type
     look: () => call<{ defaultTheme: string; signin?: { title: string; subtitle: string; notice: string } }>('/internal/look', undefined, 3_000), // polish #5: a page waits at most 3 s
     // Setup wizard: the guest's settings from the admin's store.
     guestSettings: () => call<{ ready: boolean; env: Record<string, string> }>('/internal/guest-settings', undefined, 10_000),
+    // What a guest may see of a title on the server; checked against the contract (never more than plain states).
+    progress: async (kind: 'movie' | 'show', tmdbId: number) => {
+      const body = await call<{ progress: unknown }>(`/internal/progress?kind=${kind}&tmdbId=${tmdbId}`, undefined, 10_000);
+      return body.progress === null ? null : GuestProgress.parse(body.progress);
+    },
   };
 }

@@ -76,7 +76,7 @@ async function main() {
   const app = await buildGuestServer({
     signinLook,
     traffic: { counter: traffic, trusted: trustedBy(cfg.trustProxy), tunnel: trustedBy(cfg.cfTunnelFrom) },
-    version: cfg.version, about: buildFacts(cfg.version, cfg.repo), auth, catalog, images, imageKey: cfg.sessionKey, requests, notifier, join: adminApi,
+    version: cfg.version, about: buildFacts(cfg.version, cfg.repo), auth, catalog, images, imageKey: cfg.sessionKey, requests, notifier, join: adminApi, ...(adminApi ? { progress: (k: 'movie' | 'show', t: number) => adminApi.progress(k, t) } : {}),
     theme: createThemeStore({ db, defaultTheme: async () => (adminApi ? (await adminApi.look()).defaultTheme : DEFAULT_THEME) }),
     ...(adminApi ? { guide: { source: adminApi, jellyfinUrl: cfg.publicJellyfinUrl, siteUrl: cfg.siteUrl } } : {}),
     webDir: process.env.WEB_DIR ?? join(process.cwd(), 'dist/web'),

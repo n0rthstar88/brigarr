@@ -184,4 +184,23 @@ describe('release service grab', () => {
     expect(s.logs()).toHaveLength(1);
     expect(JSON.parse(s.logs()[0]!.after_json)).toMatchObject({ failed: 'radarr: HTTP 500' });
   });
+
+  it('grab anyway takes a rejected release and logs the reasons', async () => {
+    const s = setup(() => [rel('sd', { allowed: false, rejections: ['WEBDL-480p is not wanted in profile'] })]);
+    await s.svc.grab(MOVIE, { guid: 'sd', indexerId: 3, anyway: true }, JAMES);
+    expect(s.arr.radarr.grab).toHaveBeenCalledWith({ guid: 'sd', indexerId: 3 });
+    expect(JSON.parse(s.logs()[0]!.after_json)).toMatchObject({ anyway: true, rejections: ['WEBDL-480p is not wanted in profile'] });
+  });
+
+  it('grab anyway never takes a blocklisted release', async () => {
+    const s = setup(() => [rel('bl', { allowed: false, rejections: ['Release is blocklisted'] })]);
+    await expect(s.svc.grab(MOVIE, { guid: 'bl', indexerId: 3, anyway: true }, JAMES)).rejects.toThrow("Blocklisted releases can't be grabbed here.");
+    expect(s.arr.radarr.grab).not.toHaveBeenCalled();
+    expect(s.logs()).toEqual([]);
+  });
+
+  it('a rejected release without anyway is still refused', async () => {
+    const s = setup(() => [rel('sd', { allowed: false, rejections: ['x'] })]);
+    await expect(s.svc.grab(MOVIE, { guid: 'sd', indexerId: 3, anyway: false }, JAMES)).rejects.toThrow("This release can't be picked");
+  });
 });

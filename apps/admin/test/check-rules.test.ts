@@ -128,6 +128,13 @@ describe('checkFile resolution', () => {
   it('1920x1080 passes', () => expect(res(1920, 1080).verdict).toBe('pass'));
   it('1936x1088 passes (tolerance)', () => expect(res(1936, 1088).verdict).toBe('pass'));
   it('1941x1080 is bad resolution', () => expect(res(1941, 1080).reasons).toEqual(['resolution']));
+  // 4:3 PAL upscales (576 x 2) are taller than 1080 but smaller than 1080p (As Told By Ginger, 2026-12-09).
+  it('1440x1152 passes (4:3 PAL upscale)', () => expect(res(1440, 1152).verdict).toBe('pass'));
+  it('1416x1152 passes', () => expect(res(1416, 1152).verdict).toBe('pass'));
+  it('1440x1080 passes', () => expect(res(1440, 1080).verdict).toBe('pass'));
+  it('2560x1080 (ultrawide) is bad resolution', () => expect(res(2560, 1080).reasons).toEqual(['resolution']));
+  it('1920x1200 is bad resolution', () => expect(res(1920, 1200).reasons).toEqual(['resolution']));
+  it('2560x1440 is bad resolution', () => expect(res(2560, 1440).reasons).toEqual(['resolution']));
 });
 
 describe('checkFile runtime', () => {
@@ -310,6 +317,18 @@ describe('guessEpisodes', () => {
   it('guessEpisodes S01E01E02', () => {
     expect(guessEpisodes('Show.S01E01E02.1080p.mkv')).toEqual({ season: 1, episodes: [1, 2], absolute: null });
     expect(guessEpisodes('Show S01E01-E02 1080p')).toEqual({ season: 1, episodes: [1, 2], absolute: null });
+  });
+  // A dash is a range (As Told By Ginger S01E14-E16, a TV movie, was read as E14 + E16 on 2026-12-09).
+  it('guessEpisodes S01E14-E16 is a range', () => {
+    expect(guessEpisodes('As.Told.By.Ginger.S01E14-E16.The.Summer.Of.Camp.Caprice.576p.mp4')).toEqual({ season: 1, episodes: [14, 15, 16], absolute: null });
+    expect(guessEpisodes('Show.S03E18-E20.mkv').episodes).toEqual([18, 19, 20]);
+  });
+  it('guessEpisodes without a dash is a list, not a range', () => {
+    expect(guessEpisodes('Show.S01E01E03.mkv').episodes).toEqual([1, 3]);
+  });
+  it('guessEpisodes ignores a backwards or huge range', () => {
+    expect(guessEpisodes('Show.S01E05-E03.mkv').episodes).toEqual([5, 3]);
+    expect(guessEpisodes('Show.S01E01-E99.mkv').episodes).toEqual([1, 99]);
   });
   it('guessEpisodes 1x02', () => {
     expect(guessEpisodes('Show 1x02 720p')).toEqual({ season: 1, episodes: [2], absolute: null });

@@ -2,7 +2,7 @@ import { ClientError } from '@brigarr/clients';
 import {
   AlertKind, type DiscordStatus,
   DeleteRequest, DismissRequest, FixId, FixRequest, PersonSettings,
-  ALLOWED_720, AddLinkBody, GrabBody, ReleaseTarget, ImportKey, AddTitleBody, ApplyBody, AutoDeleteSetting, HeldDecision, HookRequest, ImportFilesBody, ImportTarget, KeyBody, MAX_NZB_BYTES, RemoveBody, MoveRequest, BRIGARR_FORMATS, BRIGARR_PROFILE_NAME, BRIGARR_PROFILE_SETTINGS, CUTOFF_GROUP, Layout, LibraryQuery, PlanKind, TargetSection,
+  ALLOWED_720, AddLinkBody, GrabBody, MonitorBody, MovieMonitorBody, ShowSearchBody, ReleaseTarget, ImportKey, AddTitleBody, ApplyBody, AutoDeleteSetting, HeldDecision, HookRequest, ImportFilesBody, ImportTarget, KeyBody, MAX_NZB_BYTES, RemoveBody, MoveRequest, BRIGARR_FORMATS, BRIGARR_PROFILE_NAME, BRIGARR_PROFILE_SETTINGS, CUTOFF_GROUP, Layout, LibraryQuery, PlanKind, TargetSection,
   type JellyfinUserAudit, type WatchHistoryCount,
   type LockState,
   NewInviteBody, parseBuildInfo, type BuildInfo,
@@ -27,6 +27,8 @@ const isApplyKind = (k: string): k is ApplyKind => (APPLY_KINDS as readonly stri
 import type { BatchService } from './batch-service';
 import type { AuthPlugin } from './auth-types';
 import { BadRequestError, NotFoundError, type ClassificationService } from './classification-service';
+import type { ShowService } from './show-service';
+import type { MovieService } from './movie-service';
 import type { Config } from './config';
 import type { Database } from './db';
 import { loadLayout, saveLayout } from './folders-plan';
@@ -83,6 +85,10 @@ export interface ServerDeps {
   imports?: ImportService;
   /** Pick another release; its routes answer 503 without it. */
   releases?: ReleaseService;
+  /** The show page (Sonarr's series page inside Brigarr). */
+  shows?: ShowService;
+  /** The movie page (Radarr's movie page inside Brigarr). */
+  movies?: MovieService;
   /** Phase 5; not in dev-fake mode. */
   problems?: Pick<ProblemsService, 'list' | 'latestRun' | 'running' | 'openCount' | 'run' | 'dismiss' | 'undismiss'>;
   problemFixes?: ProblemFixes;
@@ -258,9 +264,123 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (!body.success) return reply.code(400).send({ error: 'invalid request' });
     const who = deps.auth.currentAdmin(req);
     if (!who) return reply.code(401).send({ error: 'sign-in required' });
-    await deps.releases.grab(body.data.target, { guid: body.data.guid, indexerId: body.data.indexerId }, who);
+    await deps.releases.grab(body.data.target, { guid: body.data.guid, indexerId: body.data.indexerId, anyway: body.data.anyway }, who);
     return { ok: true };
   });
+
+  // The show page: Sonarr's series page inside Brigarr. Ids are Sonarr's.
+  const SHOW_ID = /^[1-9]\d{0,9}$/;
+  const showIds = (params: unknown, ...names: string[]): number[] | null => {
+    const p = params as Record<string, string>;
+    return names.every((n) => SHOW_ID.test(p[n] ?? '')) ? names.map((n) => Number(p[n])) : null;
+  };
+  const SHOW_GONE = "This show isn't in Sonarr any more.";
+
+  app.get('/api/shows/:id', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    try {
+      return await deps.shows.get(ids[0]!);
+    } catch (e: unknown) {
+      if (e instanceof NotFoundError) return reply.code(404).send({ error: SHOW_GONE });
+      throw e;
+    }
+  });
+
+  app.get('/api/shows/:id/episodes/:episodeId/history', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id', 'episodeId');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return { events: await deps.shows.history(ids[0]!, ids[1]!) };
+  });
+
+  app.get('/api/shows/:id/commands/:commandId', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id', 'commandId');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return deps.shows.command(ids[0]!, ids[1]!);
+  });
+
+  app.post('/api/shows/:id/monitor', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    const body = MonitorBody.safeParse(req.body);
+    if (!ids || !body.success) return reply.code(400).send({ error: 'invalid request' });
+    const who = deps.auth.currentAdmin(req);
+    if (!who) return reply.code(401).send({ error: 'sign-in required' });
+    await deps.shows.monitor(ids[0]!, body.data, who);
+    return { ok: true };
+  });
+
+  app.post('/api/shows/:id/search', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    const body = ShowSearchBody.safeParse(req.body);
+    if (!ids || !body.success) return reply.code(400).send({ error: 'invalid request' });
+    const who = deps.auth.currentAdmin(req);
+    if (!who) return reply.code(401).send({ error: 'sign-in required' });
+    return { commandId: await deps.shows.search(ids[0]!, body.data, who) };
+  });
+
+  app.post('/api/shows/:id/refresh', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    const who = deps.auth.currentAdmin(req);
+    if (!who) return reply.code(401).send({ error: 'sign-in required' });
+    return { commandId: await deps.shows.refresh(ids[0]!, who) };
+  });
+
+  // The movie page: Radarr's movie page inside Brigarr. Ids are Radarr's.
+  const MOVIE_GONE = "This movie isn't in Radarr any more.";
+  app.get('/api/movies/:id', admin, async (req, reply) => {
+    if (!deps.movies) return reply.code(503).send({ error: 'movies not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    try {
+      return await deps.movies.get(ids[0]!);
+    } catch (e: unknown) {
+      if (e instanceof NotFoundError) return reply.code(404).send({ error: MOVIE_GONE });
+      throw e;
+    }
+  });
+
+  app.get('/api/movies/:id/history', admin, async (req, reply) => {
+    if (!deps.movies) return reply.code(503).send({ error: 'movies not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return { events: await deps.movies.history(ids[0]!) };
+  });
+
+  app.get('/api/movies/:id/commands/:commandId', admin, async (req, reply) => {
+    if (!deps.movies) return reply.code(503).send({ error: 'movies not configured' });
+    const ids = showIds(req.params, 'id', 'commandId');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return deps.movies.command(ids[0]!, ids[1]!);
+  });
+
+  app.post('/api/movies/:id/monitor', admin, async (req, reply) => {
+    if (!deps.movies) return reply.code(503).send({ error: 'movies not configured' });
+    const ids = showIds(req.params, 'id');
+    const body = MovieMonitorBody.safeParse(req.body);
+    if (!ids || !body.success) return reply.code(400).send({ error: 'invalid request' });
+    const who = deps.auth.currentAdmin(req);
+    if (!who) return reply.code(401).send({ error: 'sign-in required' });
+    await deps.movies.monitor(ids[0]!, body.data, who);
+    return { ok: true };
+  });
+
+  for (const action of ['search', 'refresh'] as const) {
+    app.post(`/api/movies/:id/${action}`, admin, async (req, reply) => {
+      if (!deps.movies) return reply.code(503).send({ error: 'movies not configured' });
+      const ids = showIds(req.params, 'id');
+      if (!ids) return reply.code(400).send({ error: 'invalid request' });
+      const who = deps.auth.currentAdmin(req);
+      if (!who) return reply.code(401).send({ error: 'sign-in required' });
+      return { commandId: await deps.movies[action](ids[0]!, who) };
+    });
+  }
 
   app.get('/api/import', admin, async (_req, reply) => {
     if (!deps.imports) return reply.code(503).send({ error: 'import not configured' });

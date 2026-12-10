@@ -2,7 +2,7 @@
 // Radarr BulkMoveMovie / MoveMovie. The copies' command history holds no move yet, so these come from the apps'
 // public source on GitHub (develop branch: NzbDrone.Core/Tv/Commands/{BulkMoveSeries,MoveSeries}Command.cs and
 // NzbDrone.Core/Movies/Commands/{BulkMoveMovie,MoveMovie}Command.cs; name = class name without "Command").
-import type { Release } from '@brigarr/contracts';
+import type { CommandState, EpisodeFileView, MovieFileView, Release, ShowHistoryEvent } from '@brigarr/contracts';
 import { ClientError, readOnlyFetch, writeFetch } from './http';
 import { KEEP_MANUAL_BACKUPS, oldManualBackups } from './backups';
 import { arrRequest, type ArrClientOptions } from './map-common';
@@ -95,6 +95,24 @@ export interface EpisodeInfo {
   runtimeMin?: number | null;
 }
 export interface ArrFile { id: number; path: string; bytes: number }
+/** Sonarr's series page header and season counts (the show page). */
+export interface SeriesFacts {
+  id: number; title: string; year: number | null; status: string; network: string | null; runtimeMin: number | null;
+  certification: string | null; overview: string | null; path: string; qualityProfileId: number; monitored: boolean; sizeBytes: number;
+  seasons: { season: number; monitored: boolean; aired: number; onDisk: number; total: number; sizeBytes: number }[];
+  posterRemoteUrl: string | null;
+}
+/** One episode as the show page lists it. */
+export interface EpisodeRow {
+  id: number; season: number; episode: number; title: string | null; airDateUtc: string | null; monitored: boolean; hasFile: boolean;
+  episodeFileId: number | null; overview: string | null;
+}
+/** Radarr's movie page header with its file (Radarr embeds it in the movie). */
+export interface MovieFacts {
+  id: number; title: string; year: number | null; status: string; studio: string | null; runtimeMin: number | null;
+  certification: string | null; overview: string | null; path: string; qualityProfileId: number; monitored: boolean; sizeBytes: number;
+  isAvailable: boolean; posterRemoteUrl: string | null; file: MovieFileView | null;
+}
 export interface TitleFacts { runtimeMin: number | null; originalLanguage: string | null }
 
 /**
@@ -137,6 +155,36 @@ function asObj(v: unknown): Record<string, unknown> | null {
 
 /** Events after which Jellyfin's library should change (imports, upgrades, renames, deletes). */
 const LIBRARY_EVENTS = ['onDownload', 'onUpgrade', 'onImportComplete', 'onRename', 'onMovieDelete', 'onMovieFileDelete', 'onMovieFileDeleteForUpgrade', 'onSeriesDelete', 'onEpisodeFileDelete', 'onEpisodeFileDeleteForUpgrade'] as const;
+
+const splitList = (v: unknown): string[] => (str(v) ?? '').split('/').map((x) => x.trim()).filter(Boolean);
+
+/** One file with quality and media info, as both apps send it. */
+function fileView(o: Record<string, unknown>, path: string): MovieFileView {
+  const mi = asObj(o.mediaInfo) ?? {};
+  return {
+    id: o.id as number, relativePath: str(o.relativePath) ?? '', path, sizeBytes: typeof o.size === 'number' ? o.size : 0,
+    quality: str(asObj(asObj(o.quality)?.quality)?.name) ?? 'Unknown', resolution: str(mi.resolution) || null,
+    videoCodec: str(mi.videoCodec) || null, audio: splitList(mi.audioLanguages), subtitles: splitList(mi.subtitles),
+    releaseGroup: str(o.releaseGroup) || null,
+  };
+}
+
+const HISTORY_KINDS: Record<string, ShowHistoryEvent['kind']> = {
+  grabbed: 'grabbed', downloadFolderImported: 'imported', downloadFailed: 'failed', episodeFileDeleted: 'deleted', movieFileDeleted: 'deleted',
+  episodeFileRenamed: 'renamed', movieFileRenamed: 'renamed', downloadIgnored: 'ignored',
+};
+
+function historyEvents(rows: unknown[]): ShowHistoryEvent[] {
+  return rows.flatMap((r) => {
+    const o = asObj(r);
+    if (!o || typeof o.date !== 'string') return [];
+    const data = asObj(o.data) ?? {};
+    return [{
+      at: o.date, kind: HISTORY_KINDS[str(o.eventType) ?? ''] ?? 'other', sourceTitle: str(o.sourceTitle),
+      quality: str(asObj(asObj(o.quality)?.quality)?.name), message: str(data.message) ?? str(data.reason),
+    }];
+  });
+}
 
 export class ArrWriter {
   private readonly pollMs: number;
@@ -720,6 +768,173 @@ export class ArrWriter {
       });
     }
     return out;
+  }
+
+  private sonarrOnly(): void {
+    if (this.app !== 'sonarr') throw new ClientError(this.app, 'shows are a Sonarr call');
+  }
+
+  /** The show page header and season counts; null when Sonarr has no such series (404). */
+  async series(id: number): Promise<SeriesFacts | null> {
+    this.sonarrOnly();
+    let raw: unknown;
+    try {
+      raw = await this.get(`/api/v3/series/${id}`);
+    } catch (e: unknown) {
+      if (e instanceof ClientError && e.status === 404) return null;
+      throw e;
+    }
+    const o = asObj(raw);
+    if (!o || typeof o.id !== 'number') throw new ClientError(this.app, 'invalid JSON');
+    const n = (v: unknown): number => (typeof v === 'number' ? v : 0);
+    const images = Array.isArray(o.images) ? o.images.map(asObj) : [];
+    return {
+      id: o.id, title: str(o.title) ?? '', year: typeof o.year === 'number' && o.year > 0 ? o.year : null, status: str(o.status) ?? '',
+      network: str(o.network) || null, runtimeMin: typeof o.runtime === 'number' && o.runtime > 0 ? o.runtime : null,
+      certification: str(o.certification) || null, overview: str(o.overview) || null, path: str(o.path) ?? '',
+      qualityProfileId: n(o.qualityProfileId), monitored: o.monitored === true, sizeBytes: n(asObj(o.statistics)?.sizeOnDisk),
+      seasons: (Array.isArray(o.seasons) ? o.seasons : []).map((x) => {
+        const s = asObj(x) ?? {};
+        const st = asObj(s.statistics) ?? {};
+        return {
+          season: typeof s.seasonNumber === 'number' ? s.seasonNumber : -1, monitored: s.monitored === true,
+          aired: n(st.episodeCount), onDisk: n(st.episodeFileCount), total: n(st.totalEpisodeCount), sizeBytes: n(st.sizeOnDisk),
+        };
+      }),
+      posterRemoteUrl: str(images.find((i) => i?.coverType === 'poster')?.remoteUrl) ?? null,
+    };
+  }
+
+  async episodeList(seriesId: number): Promise<EpisodeRow[]> {
+    this.sonarrOnly();
+    const out: EpisodeRow[] = [];
+    for (const r of await this.list(`/api/v3/episode?seriesId=${seriesId}`)) {
+      const o = asObj(r);
+      if (!o || typeof o.id !== 'number' || typeof o.seasonNumber !== 'number' || typeof o.episodeNumber !== 'number') continue;
+      out.push({
+        id: o.id, season: o.seasonNumber, episode: o.episodeNumber, title: str(o.title), airDateUtc: str(o.airDateUtc),
+        monitored: o.monitored === true, hasFile: o.hasFile === true,
+        episodeFileId: typeof o.episodeFileId === 'number' && o.episodeFileId > 0 ? o.episodeFileId : null, overview: str(o.overview),
+      });
+    }
+    return out;
+  }
+
+  /** The series' files with quality and media info; `episodeIds` is filled by the caller from the episode list. */
+  async episodeFiles(seriesId: number): Promise<EpisodeFileView[]> {
+    this.sonarrOnly();
+    const out: EpisodeFileView[] = [];
+    for (const r of await this.list(`/api/v3/episodefile?seriesId=${seriesId}`)) {
+      const o = asObj(r);
+      if (!o || typeof o.id !== 'number' || typeof o.path !== 'string') continue;
+      out.push({ ...fileView(o, o.path), episodeIds: [] });
+    }
+    return out;
+  }
+
+  /** Sonarr's history for one episode, newest first. */
+  async episodeHistory(episodeId: number): Promise<ShowHistoryEvent[]> {
+    this.sonarrOnly();
+    const raw = asObj(await this.get(`/api/v3/history?episodeId=${episodeId}&pageSize=50&sortKey=date&sortDirection=descending`));
+    return historyEvents(Array.isArray(raw?.records) ? raw.records : []);
+  }
+
+  /** A show or movie page command's state (both apps). */
+  async commandState(id: number): Promise<CommandState> {
+    const o = asObj(await this.get(`/api/v3/command/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    const status = str(o.status) ?? '';
+    const state: CommandState['state'] = status === 'queued' ? 'queued' : status === 'started' ? 'running'
+      : status === 'completed' ? 'done' : ['failed', 'aborted', 'cancelled', 'orphaned'].includes(status) ? 'failed' : 'running';
+    return { id, state, message: state === 'done' || state === 'failed' ? str(o.message) : null };
+  }
+
+  /** The show page's monitor switch for the whole series: only `monitored` changes. */
+  async setSeriesMonitored(id: number, monitored: boolean): Promise<void> {
+    this.sonarrOnly();
+    const o = asObj(await this.get(`/api/v3/series/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    await this.write('PUT', `/api/v3/series/${id}?moveFiles=false`, { ...o, monitored });
+  }
+
+  /** One season's monitor switch: only that season's `monitored` changes. */
+  async setSeasonMonitored(id: number, season: number, monitored: boolean): Promise<void> {
+    this.sonarrOnly();
+    const o = asObj(await this.get(`/api/v3/series/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    const seasons = (Array.isArray(o.seasons) ? o.seasons : []).map((x) => {
+      const s = asObj(x) ?? {};
+      return s.seasonNumber === season ? { ...s, monitored } : s;
+    });
+    await this.write('PUT', `/api/v3/series/${id}?moveFiles=false`, { ...o, seasons });
+  }
+
+  async setEpisodesMonitored(episodeIds: number[], monitored: boolean): Promise<void> {
+    this.sonarrOnly();
+    if (episodeIds.length > MAX_EDIT_IDS) throw new ClientError(this.app, 'too many episodes in one call');
+    await this.write('PUT', '/api/v3/episode/monitor', { episodeIds, monitored });
+  }
+
+  /** Starts one of the show page's Sonarr commands and returns its id (the page follows it with commandState). */
+  async startCommand(body: { name: 'RefreshSeries'; seriesId: number } | { name: 'SeriesSearch'; seriesId: number }
+    | { name: 'SeasonSearch'; seriesId: number; seasonNumber: number } | { name: 'EpisodeSearch'; episodeIds: number[] }): Promise<number> {
+    this.sonarrOnly();
+    const o = asObj(await this.write('POST', '/api/v3/command', body));
+    if (!o || typeof o.id !== 'number') throw new ClientError(this.app, 'command not accepted');
+    return o.id;
+  }
+
+  private radarrOnly(): void {
+    if (this.app !== 'radarr') throw new ClientError(this.app, 'movies are a Radarr call');
+  }
+
+  /** The movie page header and file; null when Radarr has no such movie (404). */
+  async movie(id: number): Promise<MovieFacts | null> {
+    this.radarrOnly();
+    let raw: unknown;
+    try {
+      raw = await this.get(`/api/v3/movie/${id}`);
+    } catch (e: unknown) {
+      if (e instanceof ClientError && e.status === 404) return null;
+      throw e;
+    }
+    const o = asObj(raw);
+    if (!o || typeof o.id !== 'number') throw new ClientError(this.app, 'invalid JSON');
+    const images = Array.isArray(o.images) ? o.images.map(asObj) : [];
+    const f = asObj(o.movieFile);
+    return {
+      id: o.id, title: str(o.title) ?? '', year: typeof o.year === 'number' && o.year > 0 ? o.year : null, status: str(o.status) ?? '',
+      studio: str(o.studio) || null, runtimeMin: typeof o.runtime === 'number' && o.runtime > 0 ? o.runtime : null,
+      certification: str(o.certification) || null, overview: str(o.overview) || null, path: str(o.path) ?? '',
+      qualityProfileId: typeof o.qualityProfileId === 'number' ? o.qualityProfileId : 0, monitored: o.monitored === true,
+      sizeBytes: typeof o.sizeOnDisk === 'number' ? o.sizeOnDisk : 0, isAvailable: o.isAvailable === true,
+      posterRemoteUrl: str(images.find((i) => i?.coverType === 'poster')?.remoteUrl) ?? null,
+      file: f && typeof f.id === 'number' && typeof f.path === 'string' ? fileView(f, f.path) : null,
+    };
+  }
+
+  /** Radarr's history for one movie, newest first. */
+  async movieHistory(movieId: number): Promise<ShowHistoryEvent[]> {
+    this.radarrOnly();
+    const raw = await this.get(`/api/v3/history/movie?movieId=${movieId}`);
+    const rows = (Array.isArray(raw) ? raw : []).slice();
+    rows.sort((a, b) => String(asObj(b)?.date ?? '').localeCompare(String(asObj(a)?.date ?? '')));
+    return historyEvents(rows.slice(0, 50));
+  }
+
+  /** The movie page's monitor switch: only `monitored` changes. */
+  async setMovieMonitored(id: number, monitored: boolean): Promise<void> {
+    this.radarrOnly();
+    const o = asObj(await this.get(`/api/v3/movie/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    await this.write('PUT', `/api/v3/movie/${id}?moveFiles=false`, { ...o, monitored });
+  }
+
+  async startMovieCommand(body: { name: 'RefreshMovie' | 'MoviesSearch'; movieIds: number[] }): Promise<number> {
+    this.radarrOnly();
+    const o = asObj(await this.write('POST', '/api/v3/command', body));
+    if (!o || typeof o.id !== 'number') throw new ClientError(this.app, 'command not accepted');
+    return o.id;
   }
 
   async title(id: number): Promise<TitleFacts> {

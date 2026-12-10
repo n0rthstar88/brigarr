@@ -43,7 +43,9 @@ export function jellyfinType(ix: Index): ProblemFinding[] {
         all: sortStrings(sorted.map((x) => `${x.why}:${x.type}:${x.id}`)),
         files,
       },
-      fixes: [{ id: 'jellyfin-clean', label: 'Remove wrong metadata files and refresh the item in Jellyfin' }],
+      fixes: [{ id: 'jellyfin-clean', label: m.why === 'id'
+        ? `Match it to the right title in Jellyfin (${item.kind === 'movie' ? `TMDB ${item.tmdbId}` : `TVDB ${item.tvdbId}`})`
+        : 'Remove wrong metadata files and refresh the item in Jellyfin' }],
     });
   });
 }

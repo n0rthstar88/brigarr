@@ -68,7 +68,7 @@ function CardActions(props: { row: LibraryRow; onChange(row: LibraryRow): void }
   );
 }
 
-export function LibraryPageView(props: { onNavigate?(id: string): void }) {
+export function LibraryPageView(props: { onNavigate?(id: string, opts?: { showId?: number; movieId?: number }): void }) {
   const [target, setTarget] = useState<TargetSection | 'all'>('all');
   const [drive, setDrive] = useState<Drive | undefined>();
   const [kind, setKind] = useState<'movie' | 'show' | undefined>();
@@ -208,7 +208,8 @@ export function LibraryPageView(props: { onNavigate?(id: string): void }) {
         ) : null}
         <div className="hm-grid">
           {items.map((i) => (
-            <PosterCard key={i.key} title={i.title} badge={badge(i)} subtitle={subtitle(i, simple)} posterUrl={i.posterUrl}>
+            <PosterCard key={i.key} title={i.title} badge={badge(i)} subtitle={subtitle(i, simple)} posterUrl={i.posterUrl}
+              onOpen={selecting ? undefined : i.source === 'sonarr' ? () => props.onNavigate?.('show', { showId: i.sourceId }) : () => props.onNavigate?.('movie', { movieId: i.sourceId })}>
               {selecting ? (
                 <label>
                   <input type="checkbox" aria-label={`Select ${i.title}`} checked={picked.has(i.key)} onChange={() => toggle(i.key)} /> Select

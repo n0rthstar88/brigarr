@@ -364,12 +364,25 @@ describe('JellyfinWriter phase 5 (problems)', () => {
     expect(calls[0]!.query.get('replaceAllMetadata')).toBe('true');
   });
 
-  it('reidentify searches by provider id and applies the first hit', async () => {
+  it('reidentify searches by provider id and applies that hit, images included', async () => {
     const { writer, calls } = setup((c) => (c.path.startsWith('/Items/RemoteSearch/Movie') ? [{ Name: 'The Wind Rises', ProviderIds: { Tmdb: '149870' } }] : null));
     await writer.reidentify('m1', 'Movie', { tmdb: 149870 });
     expect(calls[0]).toMatchObject({ method: 'POST', path: '/Items/RemoteSearch/Movie', body: { ItemId: 'm1', SearchInfo: { ProviderIds: { Tmdb: '149870' } } } });
     expect(calls[1]).toMatchObject({ method: 'POST', path: '/Items/RemoteSearch/Apply/m1', body: { Name: 'The Wind Rises', ProviderIds: { Tmdb: '149870' } } });
-    expect(calls[1]!.query.get('replaceAllImages')).toBe('false');
+    expect(calls[1]!.query.get('replaceAllImages')).toBe('true');
+  });
+
+  it('reidentify applies the hit with the wanted id, not merely the first (2026-12-04)', async () => {
+    const { writer, calls } = setup((c) => (c.path.startsWith('/Items/RemoteSearch/Series')
+      ? [{ Name: 'ONE PIECE (2023)', ProviderIds: { Tvdb: '392276' } }, { Name: 'One Piece', ProviderIds: { Tvdb: '81797', Tmdb: '37854' } }] : null));
+    await writer.reidentify('s1', 'Series', { tvdb: 81797 });
+    expect(calls[1]).toMatchObject({ path: '/Items/RemoteSearch/Apply/s1', body: { Name: 'One Piece' } });
+  });
+
+  it('reidentify with hits but none carrying the wanted id applies nothing', async () => {
+    const { writer, calls } = setup((c) => (c.path.startsWith('/Items/RemoteSearch/Movie') ? [{ Name: 'Talk to Me', ProviderIds: { Tmdb: '1118584' } }] : null));
+    await expect(writer.reidentify('m1', 'Movie', { tmdb: 1008042 })).rejects.toThrow('found nothing');
+    expect(calls).toHaveLength(1);
   });
 
   it('reidentify with no hit fails and applies nothing', async () => {

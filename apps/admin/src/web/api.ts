@@ -6,6 +6,7 @@ import type {
   ChangeLogEntry, Classification, ClassificationReport, JellyfinUserAudit, LibraryPage, LibraryQuery, SourceStatus, TargetSection,
   MoveBatch, MovePlan, MoveRequest, WatchHistoryCount, LockState, HeldDecisionBody, HeldJob,
   ImportTarget, Release, ReleaseTarget, SearchHit, StuckItem,
+  CommandState, MonitorBody, MovieDetails, ShowDetails, ShowHistoryEvent, ShowSearchBody,
   DeletePreview, DeleteRequest, FixId, FixPreview, FixRequest, Problem, ProblemRun,
   AdminRequest, PersonSettings,
   InviteKind, InvitesAnswer, NewInviteAnswer,
@@ -256,8 +257,43 @@ export async function getReleases(t: ReleaseTarget): Promise<Release[]> {
   return (await call<{ releases: Release[] }>(`/api/releases?${q}`)).releases;
 }
 
-export function grabRelease(target: ReleaseTarget, r: { guid: string; indexerId: number }): Promise<{ ok: true }> {
-  return action('/api/releases/grab', 'POST', { target, guid: r.guid, indexerId: r.indexerId });
+/** `anyway`: grab a release the app rejected (never a blocklisted one; the server refuses those). */
+export function grabRelease(target: ReleaseTarget, r: { guid: string; indexerId: number }, anyway = false): Promise<{ ok: true }> {
+  return action('/api/releases/grab', 'POST', { target, guid: r.guid, indexerId: r.indexerId, ...(anyway ? { anyway: true } : {}) });
+}
+
+// ---- show page ----
+
+/** The show is gone from Sonarr (404): the page says so and links back to the library. */
+export class GoneError extends Error {}
+
+export async function getShow(id: number): Promise<ShowDetails> {
+  const res = await fetch(`/api/shows/${id}`, { credentials: 'same-origin' });
+  if (res.status === 404) {
+    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    throw new GoneError(typeof body?.error === 'string' ? body.error : "This show isn't in Sonarr any more.");
+  }
+  return handle<ShowDetails>(res);
+}
+
+export async function getEpisodeHistory(id: number, episodeId: number): Promise<ShowHistoryEvent[]> {
+  return (await call<{ events: ShowHistoryEvent[] }>(`/api/shows/${id}/episodes/${episodeId}/history`)).events;
+}
+
+export function setMonitored(id: number, body: MonitorBody): Promise<{ ok: true }> {
+  return action(`/api/shows/${id}/monitor`, 'POST', body);
+}
+
+export async function searchShow(id: number, body: ShowSearchBody): Promise<number> {
+  return (await action<{ commandId: number }>(`/api/shows/${id}/search`, 'POST', body)).commandId;
+}
+
+export async function refreshShow(id: number): Promise<number> {
+  return (await action<{ commandId: number }>(`/api/shows/${id}/refresh`, 'POST')).commandId;
+}
+
+export function getCommand(id: number, commandId: number): Promise<CommandState> {
+  return call<CommandState>(`/api/shows/${id}/commands/${commandId}`);
 }
 
 // ---- import ----
@@ -449,3 +485,30 @@ export function testSettings(target: 'indexer' | 'server', input: IndexerInput |
   return action('/api/settings/test', 'POST', { target, input });
 }
 
+
+// ---- movie page ----
+
+export async function getMovie(id: number): Promise<MovieDetails> {
+  const res = await fetch(`/api/movies/${id}`, { credentials: 'same-origin' });
+  if (res.status === 404) {
+    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    throw new GoneError(typeof body?.error === 'string' ? body.error : "This movie isn't in Radarr any more.");
+  }
+  return handle<MovieDetails>(res);
+}
+
+export async function getMovieHistory(id: number): Promise<ShowHistoryEvent[]> {
+  return (await call<{ events: ShowHistoryEvent[] }>(`/api/movies/${id}/history`)).events;
+}
+
+export function setMovieMonitored(id: number, monitored: boolean): Promise<{ ok: true }> {
+  return action(`/api/movies/${id}/monitor`, 'POST', { monitored });
+}
+
+export async function movieCommand(id: number, which: 'search' | 'refresh'): Promise<number> {
+  return (await action<{ commandId: number }>(`/api/movies/${id}/${which}`, 'POST')).commandId;
+}
+
+export function getMovieCommand(id: number, commandId: number): Promise<CommandState> {
+  return call<CommandState>(`/api/movies/${id}/commands/${commandId}`);
+}

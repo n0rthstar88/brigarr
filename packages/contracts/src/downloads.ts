@@ -239,7 +239,8 @@ export const ReleaseTarget = z
 export type ReleaseTarget = z.infer<typeof ReleaseTarget>;
 
 /** POST /api/releases/grab. */
-export const GrabBody = z.object({ target: ReleaseTarget, guid: z.string().min(1).max(4096), indexerId: z.number().int().min(1).max(1e9) });
+/** `anyway`: grab a release the app rejected (never a blocklisted one); the show page's Grab anyway. */
+export const GrabBody = z.object({ target: ReleaseTarget, guid: z.string().min(1).max(4096), indexerId: z.number().int().min(1).max(1e9), anyway: z.boolean().default(false) });
 export type GrabBody = z.infer<typeof GrabBody>;
 
 /** App language name -> ISO 639-2 (and 639-1) codes as found in file tags. */

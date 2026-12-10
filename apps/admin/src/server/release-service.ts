@@ -25,11 +25,13 @@ export interface ReleaseServiceDeps {
 
 export interface ReleaseService {
   list(t: ReleaseTarget): Promise<Release[]>;
-  grab(t: ReleaseTarget, r: { guid: string; indexerId: number }, who: AdminSession): Promise<void>;
+  /** `anyway`: a release the app rejected may be grabbed too (never a blocklisted one); the show page's Grab anyway. */
+  grab(t: ReleaseTarget, r: { guid: string; indexerId: number; anyway?: boolean }, who: AdminSession): Promise<void>;
 }
 
 const LABEL = 'Picking a release';
 const CANT_PICK = "This release can't be picked";
+const BLOCKLISTED = "Blocklisted releases can't be grabbed here.";
 
 /** Used when the app sends no quality weight: higher is better. */
 function fixedRank(quality: string): number {
@@ -109,12 +111,14 @@ export function createReleaseService(deps: ReleaseServiceDeps): ReleaseService {
     return (await search(t)).map(toRelease);
   }
 
-  async function grab(t: ReleaseTarget, r: { guid: string; indexerId: number }, who: AdminSession): Promise<void> {
+  async function grab(t: ReleaseTarget, r: { guid: string; indexerId: number; anyway?: boolean }, who: AdminSession): Promise<void> {
     query(t);
     if (!deps.writesOn()[t.app]) throw new BadRequestError(WRITES_OFF);
     // Only what the app offered for this target lately, and would download: a stale or rejected pick is refused.
     const found = (await recent(t)).find((x) => x.guid === r.guid && x.indexerId === r.indexerId);
-    if (!found || !found.allowed) throw new BadRequestError(CANT_PICK);
+    if (!found || (!found.allowed && !r.anyway)) throw new BadRequestError(CANT_PICK);
+    if (!found.allowed && found.rejections.some((x) => /blocklist/i.test(x))) throw new BadRequestError(BLOCKLISTED);
+    const anyway = !found.allowed ? { anyway: true, rejections: found.rejections } : {};
     // The lock covers the write only (the search above can take two minutes).
     const release = deps.lock.tryAcquire({ kind: 'downloads', planKind: null, label: LABEL });
     if (!release) throw new ConflictError('Another change is still running.', deps.lock.holder());
@@ -123,7 +127,7 @@ export function createReleaseService(deps: ReleaseServiceDeps): ReleaseService {
       const after = {
         app: t.app, title: titleName(t.app, t.titleId),
         ...(t.season !== undefined ? { season: t.season } : {}), ...(t.episodeId !== undefined ? { episodeId: t.episodeId } : {}),
-        release: found.title, indexer: found.indexer,
+        release: found.title, indexer: found.indexer, ...anyway,
       };
       const log = (a: unknown) => insertLog.run(now().toISOString(), who.sub, who.name, 'downloads.grab', target, null, JSON.stringify(a));
       try {

@@ -1,12 +1,21 @@
-import type { MediaKind, TitleCard, TitleDetails } from '@brigarr/contracts';
+import type { GuestProgress, MediaKind, TitleCard, TitleDetails } from '@brigarr/contracts';
 import { useEffect, useState } from 'react';
-import { ApiError, getTitle } from '../api';
+import { ApiError, getProgress, getTitle } from '../api';
+import { OnServer } from '../components/OnServer';
 import { RequestButton } from '../components/RequestButton';
 import { TitleRow } from '../components/TitleCard';
 
 export function TitlePage(props: { kind: MediaKind; id: number; onOpen(card: TitleCard): void; onPerson?(id: number): void }) {
   const [t, setT] = useState<TitleDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<GuestProgress | null>(null);
+  useEffect(() => {
+    // What's on the server comes after the title; no answer (or an error) just means no section.
+    let live = true;
+    setProgress(null);
+    getProgress(props.kind, props.id).then((r) => { if (live) setProgress(r.progress); }, () => {});
+    return () => { live = false; };
+  }, [props.kind, props.id]);
   useEffect(() => {
     setT(null);
     setError(null);
@@ -27,12 +36,14 @@ export function TitlePage(props: { kind: MediaKind; id: number; onOpen(card: Tit
           {t.available && t.watchUrl
             ? <p><span className="hm-ok">In your library</span> — <a className="hm-btn" href={t.watchUrl} target="_blank" rel="noopener noreferrer">Watch in Jellyfin</a></p>
             : <p className="hm-muted">Not in the library yet</p>}
+          {progress?.kind === 'movie' ? <OnServer progress={progress} /> : null}
           <p className="g-actions">
             {t.trailer ? <a className="hm-pill" href={t.trailer} target="_blank" rel="noopener noreferrer">Trailer</a> : null}
           </p>
         </div>
       </div>
       <p>{t.overview}</p>
+      {progress?.kind === 'show' ? <OnServer progress={progress} /> : null}
       {t.cast.length ? (
         <section className="g-row"><h2>Cast</h2><div className="g-strip">
           {t.cast.map((c) => (

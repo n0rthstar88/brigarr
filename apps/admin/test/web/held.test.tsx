@@ -94,7 +94,7 @@ describe('held page', () => {
     render(<HeldPage />);
     fireEvent.click(await screen.findByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Reject 1' }));
-    expect(within(screen.getByTestId('held-confirm')).getByText("Only delete also removes the download from Sonarr's queue; nothing is blocked and Sonarr won't search again.")).toBeTruthy();
+    expect(within(screen.getByTestId('held-confirm')).getByText("Only delete also removes the download from Sonarr's queue and blocks this release, so Sonarr won't grab it again; it won't search for another.")).toBeTruthy();
   });
 
   it('Only delete says nothing about the queue while other files are kept', async () => {

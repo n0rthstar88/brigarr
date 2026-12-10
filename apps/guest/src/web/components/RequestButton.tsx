@@ -1,12 +1,16 @@
 import { STATE_WORDS, type GuestRequest, type TitleDetails } from '@brigarr/contracts';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiError, getMyRequests, sendRequest } from '../api';
 
 export const minutes = (s: number | null) => (s === null ? '' : s < 3600 ? ` · ${Math.max(1, Math.round(s / 60))} min left` : ` · ${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min left`);
 export const stateLine = (r: Pick<GuestRequest, 'state' | 'progress' | 'etaSec'>) =>
   `${STATE_WORDS[r.state]}${r.state === 'downloading' && r.progress !== null ? ` · ${Math.round(r.progress * 100)}%${minutes(r.etaSec)}` : ''}`;
 
-/** Request (movie) or Request… (show: all seasons or picked ones); shows the open request's state when there is one. */
+/** How often, and how many times, the page asks again after a request is sent: Brigarr's answer (often a decline) comes a few seconds later. */
+export const FOLLOW_MS = 4_000;
+const FOLLOW_TRIES = 15;
+
+/** Request (movie) or Request… (show: all seasons or picked ones); shows the newest request's state, a decline with its reason. */
 export function RequestButton(props: { t: TitleDetails }) {
   const { t } = props;
   const [mine, setMine] = useState<GuestRequest | null | undefined>(undefined);
@@ -16,9 +20,17 @@ export function RequestButton(props: { t: TitleDetails }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The newest request for this title (the list comes newest first), declined ones included.
+  const load = useCallback(() => getMyRequests().then((r) => setMine(r.requests.find((x) => x.kind === t.kind && x.tmdbId === t.tmdbId) ?? null), () => setMine((m) => m ?? null)), [t.kind, t.tmdbId]);
+  useEffect(() => { void load(); }, [load]);
+  // Just sent: follow it until Brigarr has answered.
+  const waiting = done && mine?.state === 'requested';
   useEffect(() => {
-    getMyRequests().then((r) => setMine(r.requests.find((x) => x.kind === t.kind && x.tmdbId === t.tmdbId && x.state !== 'declined') ?? null), () => setMine(null));
-  }, [t.kind, t.tmdbId]);
+    if (!waiting) return;
+    let n = 0;
+    const timer = setInterval(() => { if (++n > FOLLOW_TRIES) clearInterval(timer); else void load(); }, FOLLOW_MS);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
 
   async function send() {
     setBusy(true);
@@ -36,13 +48,16 @@ export function RequestButton(props: { t: TitleDetails }) {
   }
 
   if (mine === undefined) return null;
-  if (mine) return <p className="hm-muted">{done ? "Requested — we'll let you know" : stateLine(mine)}</p>;
+  const declined = mine?.state === 'declined' ? mine : null;
+  if (mine && !declined) return <p className="hm-muted">{waiting ? "Requested — we'll let you know" : stateLine(mine)}</p>;
   if (!t.requestable) return <p className="hm-muted">This can't be requested on this account.</p>;
+  const again = declined ? ' again' : '';
   return (
     <div className="g-request">
+      {declined ? <p className="hm-error" role="status">{`Declined${declined.reason ? ` — ${declined.reason}` : ''}`}</p> : null}
       {t.kind === 'movie'
-        ? <button type="button" className="hm-btn" disabled={busy} onClick={() => void send()}>Request</button>
-        : <button type="button" className="hm-btn" disabled={busy} onClick={() => setChoosing(true)}>Request…</button>}
+        ? <button type="button" className="hm-btn" disabled={busy} onClick={() => void send()}>{`Request${again}`}</button>
+        : <button type="button" className="hm-btn" disabled={busy} onClick={() => setChoosing(true)}>{`Request${again}…`}</button>}
       {choosing ? (
         <fieldset className="g-pin">
           <legend>Which seasons?</legend>

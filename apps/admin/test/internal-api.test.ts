@@ -141,3 +141,29 @@ describe('internal API: guest settings (setup wizard)', () => {
     expect((await app.inject({ method: 'GET', url: '/internal/guest-settings', headers: auth })).statusCode).toBe(404);
   });
 });
+
+describe('internal API: guest progress', () => {
+  async function progressApi(answer: unknown = { kind: 'movie', state: 'ready', percent: null }, fails = false) {
+    const calls: unknown[] = [];
+    const app = await buildInternalApi({
+      token: TOKEN,
+      requests: { create: async () => ({ adminId: 1, state: 'requested' }), decide: async () => ({}), changes: (since) => ({ changes: [], cursor: since }) },
+      progress: async (kind, tmdbId) => { calls.push([kind, tmdbId]); if (fails) throw new Error('down'); return answer as never; },
+    });
+    return { app, calls };
+  }
+
+  it('answers progress by kind and TMDB id, behind the token', async () => {
+    const { app, calls } = await progressApi();
+    expect((await app.inject({ method: 'GET', url: '/internal/progress?kind=movie&tmdbId=555' })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/internal/progress?kind=tv&tmdbId=555', headers: auth })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/internal/progress?kind=movie&tmdbId=555', headers: auth })).json()).toEqual({ progress: { kind: 'movie', state: 'ready', percent: null } });
+    expect(calls).toEqual([['movie', 555]]);
+  });
+
+  it('the app down is 502', async () => {
+    const { app } = await progressApi(null, true);
+    expect((await app.inject({ method: 'GET', url: '/internal/progress?kind=show&tmdbId=1', headers: auth })).statusCode).toBe(502);
+  });
+});
+

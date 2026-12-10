@@ -35,4 +35,18 @@ describe('admin page in the address (a refresh stays on the page)', () => {
     expect(routeFromHash('#/nowhere')).toBeNull();
     expect(routeFromHash('#held-copies')).toBeNull();
   });
+
+  it('a show page keeps its Sonarr id in the address', () => {
+    expect(hashFor({ page: 'show', tab: 'requests', showId: 243 })).toBe('#/show/243');
+    expect(routeFromHash('#/show/243')).toEqual({ page: 'show', tab: 'requests', showId: 243 });
+    expect(routeFromHash('#/show/abc')).toBeNull();
+    expect(routeFromHash('#/show')).toBeNull();
+  });
+
+  it('a movie page keeps its Radarr id in the address', () => {
+    expect(hashFor({ page: 'movie', tab: 'requests', movieId: 5 })).toBe('#/movie/5');
+    expect(routeFromHash('#/movie/5')).toEqual({ page: 'movie', tab: 'requests', movieId: 5 });
+    expect(routeFromHash('#/movie/x')).toBeNull();
+  });
 });
+

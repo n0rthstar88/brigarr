@@ -8,11 +8,14 @@ import { useViewMode } from '../view-mode';
 import { TitleSearch } from './TitleSearch';
 
 type App = 'sonarr' | 'radarr';
-export interface PickerTitle { app: App; titleId: number; title: string; season?: number | null }
+export interface PickerTitle { app: App; titleId: number; title: string; season?: number | null; /** Start on this one episode (the show page's episode Search). */ episodeId?: number }
 
 const SEARCHING = 'Searching your indexers… this can take a minute';
 const SEARCH_FAILED = 'The search did not work. Your indexers may be slow or down.';
 const SENT = 'Sent to SABnzbd. It will show up here when it finishes.';
+
+/** A rejected release can be grabbed anyway, unless the app blocklisted it (the server refuses those too). */
+const canGrabAnyway = (r: Release) => !r.allowed && !r.rejections.some((x) => /blocklist/i.test(x));
 
 function firstSeason(eps: EpisodeOption[], wanted: number | null | undefined): number | null {
   const seasons = [...new Set(eps.map((e) => e.season))].sort((a, b) => a - b);
@@ -31,7 +34,7 @@ export function ReleasePicker(props: { target?: PickerTitle; initialTerm?: strin
   const [releases, setReleases] = useState<Release[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const [asking, setAsking] = useState<Release | null>(null);
+  const [asking, setAsking] = useState<{ release: Release; anyway: boolean } | null>(null);
   const [grabbing, setGrabbing] = useState(false);
   const [grabProblem, setGrabProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -48,8 +51,9 @@ export function ReleasePicker(props: { target?: PickerTitle; initialTerm?: strin
     getEpisodes(title.titleId).then((eps) => {
       if (!mounted.current || epToken.current !== mine) return;
       setEpisodes(eps);
-      setSeason(firstSeason(eps, title.season));
-      setEpisodeId(null);
+      const start = eps.find((e) => e.id === title.episodeId);
+      setSeason(firstSeason(eps, start ? start.season : title.season));
+      setEpisodeId(start ? start.id : null);
     }).catch(() => { if (mounted.current && epToken.current === mine) setFailed('Could not load the episodes. Try again.'); });
   }, [title]);
 
@@ -78,12 +82,12 @@ export function ReleasePicker(props: { target?: PickerTitle; initialTerm?: strin
 
   useEffect(() => { if (query) void search(query); }, [queryKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function grab(r: Release) {
+  async function grab(r: Release, anyway: boolean) {
     if (!query) return;
     setGrabbing(true);
     setGrabProblem(null);
     try {
-      await grabRelease(query, { guid: r.guid, indexerId: r.indexerId });
+      await grabRelease(query, { guid: r.guid, indexerId: r.indexerId }, anyway);
       if (mounted.current) { setSent(true); setAsking(null); }
     } catch (e) {
       if (mounted.current) setGrabProblem(e instanceof ConflictError || e instanceof Error ? e.message : 'Could not send it.');
@@ -174,7 +178,11 @@ export function ReleasePicker(props: { target?: PickerTitle; initialTerm?: strin
                         <td>{releaseAge(r.ageDays)}</td>
                       </>
                     )}
-                    <td>{r.allowed ? <button type="button" className="hm-pill" disabled={grabbing} onClick={() => { setAsking(r); setGrabProblem(null); }}>Grab</button> : null}</td>
+                    <td>{r.allowed || canGrabAnyway(r) ? (
+                      <button type="button" className="hm-pill" disabled={grabbing} onClick={() => { setAsking({ release: r, anyway: !r.allowed }); setGrabProblem(null); }}>
+                        {r.allowed ? 'Grab' : 'Grab anyway'}
+                      </button>
+                    ) : null}</td>
                   </tr>
                 ))}
               </tbody>
@@ -182,8 +190,14 @@ export function ReleasePicker(props: { target?: PickerTitle; initialTerm?: strin
           ) : null}
           {asking ? (
             <div className="hm-banner" data-testid="grab-confirm">
-              <p>{`Download ${asking.title}? It will be checked like every download.`}</p>
-              <button type="button" className="hm-btn" disabled={grabbing} onClick={() => void grab(asking)}>Yes, download it</button>{' '}
+              {asking.anyway ? (
+                <p>{`Download ${asking.release.title} anyway? It was turned down because: ${asking.release.rejections.join('; ')}. It will be checked like every download.`}</p>
+              ) : (
+                <p>{`Download ${asking.release.title}? It will be checked like every download.`}</p>
+              )}
+              <button type="button" className="hm-btn" disabled={grabbing} onClick={() => void grab(asking.release, asking.anyway)}>
+                {asking.anyway ? 'Yes, download it anyway' : 'Yes, download it'}
+              </button>{' '}
               <button type="button" className="hm-pill" disabled={grabbing} onClick={() => setAsking(null)}>Cancel</button>
             </div>
           ) : null}

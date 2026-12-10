@@ -27,8 +27,9 @@ const HARMLESS_EXT = /\.(nfo|srt|ass|ssa|sub|idx|sup|vtt|txt|jpg|jpeg|png|sfv|md
 const SAMPLE = /(^|[\W_])sample([\W_]|$)/i;
 const NOT_A_FULL_SUB = /forced|signs|songs/i;
 
+/** No wider than 1080p, and no more pixels than 1080p (with a little slack): 4:3 PAL upscales at 1440x1152 pass (2026-12-09). */
 const MAX_WIDTH = 1940;
-const MAX_HEIGHT = 1100;
+const MAX_PIXELS = 1940 * 1100;
 const RUNTIME_TOLERANCE = 0.1;
 const MIN_MB_PER_MIN = 2;
 /** James 2026-11-27: no per-minute upper limit (big remuxes and extra audio are fine); only a file over 30 GB is too big. */
@@ -95,7 +96,7 @@ export function checkFile(file: ProbeFile, exp: Expectation): FileCheck {
   // Resolution
   if (videoStream && videoStream.width !== null && videoStream.height !== null) {
     base.resolution = `${videoStream.width}x${videoStream.height}`;
-    if (videoStream.width > MAX_WIDTH || videoStream.height > MAX_HEIGHT) reasons.push('resolution');
+    if (videoStream.width > MAX_WIDTH || videoStream.width * videoStream.height > MAX_PIXELS) reasons.push('resolution');
   } else {
     unchecked = true;
     notes.push(videoStream ? 'Video track has no width/height' : 'No video track found');
@@ -180,11 +181,20 @@ export function isApprovable(f: FileCheck, anyway: boolean): boolean {
   return anyway && f.reasons.length > 0 && f.reasons.every((r) => OVERRIDABLE.has(r));
 }
 
+/** Longest "E01-E10" range read as every episode between. */
+const MAX_RANGE = 10;
+
 export function guessEpisodes(name: string): { season: number | null; episodes: number[]; absolute: number | null } {
   const sxe = /S(\d{1,2})[ ._-]?E(\d{1,3})((?:[ ._-]?-?[ ._-]?E\d{1,3})*)/i.exec(name);
   if (sxe) {
     const episodes = [Number(sxe[2])];
-    for (const m of (sxe[3] ?? '').matchAll(/E(\d{1,3})/gi)) episodes.push(Number(m[1]));
+    // "E14-E16" is a range (14, 15, 16); "E01E03" a list. A backwards or very long "range" stays two numbers.
+    for (const m of (sxe[3] ?? '').matchAll(/([ ._-]?-?[ ._-]?)E(\d{1,3})/gi)) {
+      const n = Number(m[2]);
+      const prev = episodes[episodes.length - 1]!;
+      if (m[1]!.includes('-') && n > prev && n - prev <= MAX_RANGE) for (let e = prev + 1; e < n; e++) episodes.push(e);
+      episodes.push(n);
+    }
     return { season: Number(sxe[1]), episodes, absolute: null };
   }
   const nx = /(?<![\dA-Za-z])(\d{1,2})x(\d{2,3})(?![\dA-Za-z])/i.exec(name);

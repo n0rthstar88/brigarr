@@ -44,6 +44,50 @@ describe('requesting', () => {
   });
 });
 
+describe('declines show on the title page (James 2026-12-04: Ponyo looked like nothing happened)', () => {
+  const movie = () => show({ kind: 'movie', tmdbId: 2, title: 'Toy Story', seasonNumbers: [] });
+
+  it('a declined request shows its reason, and the button offers to ask again', async () => {
+    mockFetch({
+      'GET /api/title/movie/2': () => [200, movie()],
+      'GET /api/requests': () => [200, { requests: [req({ state: 'declined', reason: 'That is already in the library.' })] }],
+    });
+    render(<TitlePage kind="movie" id={2} onOpen={() => {}} />);
+    expect(await screen.findByText('Declined — That is already in the library.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Request again' })).toBeTruthy();
+  });
+
+  it('the newest request wins: an open one after an old decline shows its state', async () => {
+    mockFetch({
+      'GET /api/title/movie/2': () => [200, movie()],
+      'GET /api/requests': () => [200, { requests: [req({ id: 'new', state: 'searching' }), req({ id: 'old', state: 'declined', reason: 'No' })] }],
+    });
+    render(<TitlePage kind="movie" id={2} onOpen={() => {}} />);
+    expect(await screen.findByText(/Searching|Looking/)).toBeTruthy();
+    expect(screen.queryByText(/Declined/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Request/ })).toBeNull();
+  });
+
+  it('after Request, a decline that comes back a moment later shows without leaving the page', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answer: GuestRequest[] = [];
+      mockFetch({
+        'GET /api/title/movie/2': () => [200, movie()],
+        'GET /api/requests': () => [200, { requests: answer }],
+        'POST /api/requests': () => { answer = [req()]; return [200, req()]; },
+      });
+      render(<TitlePage kind="movie" id={2} onOpen={() => {}} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Request' }));
+      expect(await screen.findByText("Requested — we'll let you know")).toBeTruthy();
+      answer = [req({ state: 'declined', reason: 'That is already in the library.' })];
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await screen.findByText('Declined — That is already in the library.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Request again' })).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('My requests', () => {
   it('My requests shows progress and time left; declined shows the reason; ready links to Jellyfin', async () => {
     mockFetch({

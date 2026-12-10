@@ -23,15 +23,8 @@ import { ALL_WRITES_ON } from '../src/server/writes';
 const config = loadConfig({ ...goodEnv(), TMDB_TOKEN: 'tmdb-secret-6' });
 const ACTION = { 'x-brigarr': '1' };
 
-export function stubAuth(allow: boolean): AuthPlugin {
-  return {
-    async register() {},
-    async requireAdmin(_req, reply) {
-      if (!allow) await reply.code(401).send({ error: 'sign-in required' });
-    },
-    currentAdmin: () => (allow ? { sub: 'u1', name: 'James', groups: ['brigarr-admins'], expiresAt: Number.MAX_SAFE_INTEGER } : null),
-  };
-}
+export { stubAuth } from './helpers';
+import { stubAuth } from './helpers';
 
 type Poster = { contentType: string; body: Uint8Array };
 const jpeg = async (): Promise<Poster> => ({ contentType: 'image/jpeg', body: new Uint8Array([0xff, 0xd8, 0xff]) });
@@ -961,7 +954,9 @@ describe('release routes', () => {
     const res = await ok.app.inject({ method: 'POST', url: '/api/releases/grab', headers: json, payload: JSON.stringify(grabBody) });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true });
-    expect(ok.calls).toEqual([{ fn: 'grab', args: [{ app: 'radarr', titleId: 420 }, { guid: 'g1', indexerId: 3 }, 'James'] }]);
+    expect(ok.calls).toEqual([{ fn: 'grab', args: [{ app: 'radarr', titleId: 420 }, { guid: 'g1', indexerId: 3, anyway: false }, 'James'] }]);
+    await ok.app.inject({ method: 'POST', url: '/api/releases/grab', headers: json, payload: JSON.stringify({ ...grabBody, anyway: true }) });
+    expect(ok.calls[1]).toEqual({ fn: 'grab', args: [{ app: 'radarr', titleId: 420 }, { guid: 'g1', indexerId: 3, anyway: true }, 'James'] });
 
     const refused = await releaseServer(true, async () => { throw new BadRequestError("This release can't be picked"); });
     const r = await refused.app.inject({ method: 'POST', url: '/api/releases/grab', headers: json, payload: JSON.stringify(grabBody) });

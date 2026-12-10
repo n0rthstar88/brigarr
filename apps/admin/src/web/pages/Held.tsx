@@ -207,7 +207,7 @@ export function HeldPage(props: { onNavigate?(id: string): void }) {
           <div className="hm-banner" data-testid="held-confirm">
             <p>{`This deletes ${plural(asking.paths.length, 'file', 'files')} from Brigarr's held folder: ${j.files.filter((f) => asking.paths.includes(f.path)).map((f) => f.name).join(', ')}.`}</p>
             {canBlock(j) && j.files.filter((f) => isOpen(f) && !asking.paths.includes(f.path)).length === 0 && !j.files.some(isApproved)
-              ? <p>{`Only delete also removes the download from ${appName}'s queue; nothing is blocked and ${appName} won't search again.`}</p> : null}
+              ? <p>{`Only delete also removes the download from ${appName}'s queue and blocks this release, so ${appName} won't grab it again; it won't search for another.`}</p> : null}
             <p>Block this release and search again?</p>
             <button type="button" className="hm-btn" disabled={!canBlock(j)} onClick={() => void send(j.id, { approve: [], approveAnyway: [], reject: asking.paths, blockRelease: true })}>Block this release and search again</button>{' '}
             <button type="button" className="hm-btn" disabled={!canBlock(j)} onClick={() => void send(j.id, { approve: [], approveAnyway: [], reject: asking.paths, blockRelease: true, pickMyself: true }).then((ok) => { if (ok && mounted.current) setPicking({ jobId: j.id, term: j.title ?? j.name }); })}>Block this release and let me pick another</button>{' '}

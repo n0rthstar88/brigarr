@@ -1,4 +1,4 @@
-import { DecideBody, InviteKind, JoinBody, NewRequest, type ChangesAnswer, type GuideInfo, type NewRequestAnswer, type TrafficSnapshot } from '@brigarr/contracts';
+import { DecideBody, InviteKind, JoinBody, NewRequest, ProgressQuery, type ChangesAnswer, type GuestProgress, type GuideInfo, type NewRequestAnswer, type TrafficSnapshot } from '@brigarr/contracts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -33,6 +33,8 @@ export interface InternalApiDeps {
   guestSettings?: () => { ready: boolean; env: Record<string, string> } | null;
   /** Phase 8c: the admin's default theme, which the guest site uses for anyone who hasn't picked one. */
   look?: () => { defaultTheme: string };
+  /** What a guest may see of a title on the server (read only, trimmed). */
+  progress?: (kind: 'movie' | 'show', tmdbId: number) => Promise<GuestProgress | null>;
 }
 
 const TrafficBody = z.object({
@@ -106,6 +108,17 @@ export async function buildInternalApi(deps: InternalApiDeps): Promise<FastifyIn
     if (!b.success) return reply.code(400).send({ error: 'invalid request' });
     deps.traffic?.(b.data);
     return reply.code(204).send();
+  });
+
+  app.get('/internal/progress', async (req, reply) => {
+    if (!deps.progress) return reply.code(503).send({ error: 'progress not configured' });
+    const q = ProgressQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'invalid request' });
+    try {
+      return { progress: await deps.progress(q.data.kind, q.data.tmdbId) };
+    } catch {
+      return reply.code(502).send({ error: "Can't reach the library right now." });
+    }
   });
 
   app.get('/internal/guide', async (req, reply) => {

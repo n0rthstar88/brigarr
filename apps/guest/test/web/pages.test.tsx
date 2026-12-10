@@ -75,6 +75,47 @@ describe('title', () => {
   });
 });
 
+describe('title: on the server', () => {
+  const show = title({ kind: 'show', tmdbId: 1622, title: 'As Told By Ginger', seasons: 3 });
+  const ep = (episode: number, state: string, percent: number | null = null) => ({ episode, title: `E${episode}`, airDate: '2001-01-01T00:00:00Z', state, percent });
+
+  it('a show lists seasons "x of y" and folds open to episode states', async () => {
+    mockFetch({
+      'GET /api/title/show/1622': () => [200, show],
+      'GET /api/title/show/1622/progress': () => [200, { progress: { kind: 'show', seasons: [
+        { season: 2, aired: 1, onDisk: 1, total: 1, episodes: [ep(1, 'ready')] },
+        { season: 1, aired: 4, onDisk: 1, total: 5, episodes: [ep(1, 'ready'), ep(2, 'downloading', 45), ep(3, 'checking'), ep(4, 'missing'), ep(5, 'not-aired')] },
+      ] } }],
+    });
+    render(<TitlePage kind="show" id={1622} onOpen={() => {}} />);
+    expect(await screen.findByRole('heading', { name: 'On the server' })).toBeTruthy();
+    expect(screen.getByText('Season 2 · 1 of 1 ✓')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Season 1 · 1 of 4/ }));
+    expect(screen.getByText('Downloading 45%')).toBeTruthy();
+    expect(screen.getByText('Being checked')).toBeTruthy();
+    expect(screen.getByText('Missing')).toBeTruthy();
+    expect(screen.getByText('Not aired yet')).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: /Search|Monitor|Grab/ })).toEqual([]);
+  });
+
+  it('a movie says one plain line', async () => {
+    mockFetch({
+      'GET /api/title/movie/671': () => [200, title({ available: false, watchUrl: null })],
+      'GET /api/title/movie/671/progress': () => [200, { progress: { kind: 'movie', state: 'downloading', percent: 12 } }],
+      'GET /api/requests': () => [200, { requests: [] }],
+    });
+    render(<TitlePage kind="movie" id={671} onOpen={() => {}} />);
+    expect(await screen.findByText('On the server: Downloading 12%')).toBeTruthy();
+  });
+
+  it('no progress, or the admin down, shows nothing new', async () => {
+    mockFetch({ 'GET /api/title/movie/671': () => [200, title()], 'GET /api/title/movie/671/progress': () => [500, { error: 'x' }] });
+    render(<TitlePage kind="movie" id={671} onOpen={() => {}} />);
+    await screen.findByRole('link', { name: 'Watch in Jellyfin' });
+    await waitFor(() => expect(screen.queryByText(/On the server/)).toBeNull());
+  });
+});
+
 describe('account', () => {
   it('account switches to kids profile after setting a PIN', async () => {
     const m = mockFetch({

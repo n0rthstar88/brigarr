@@ -182,8 +182,12 @@ describe('problem fixes', () => {
     const jt = problems.list('open')[0]!;
     const pre = await fixes.preview(jt.id, 'jellyfin-clean');
     expect(pre.touches).toEqual(['jellyfin']);
+    expect(jt.fixes.map((x) => x.label)).toEqual(['Match it to the right title in Jellyfin (TMDB 282035)']);
+    expect(pre.steps).toEqual(['Jellyfin: match item jf2 to TMDB 282035 (its metadata and poster are replaced)']);
     await fixes.apply(jt.id, { fix: 'jellyfin-clean', fingerprint: pre.fingerprint }, james);
-    expect(calls).toEqual(['db.backup', 'jellyfin.refreshItem jf2', 'jellyfin.reidentify jf2 Movie {"tmdb":282035}', 'jellyfin.scan']);
+    // Only the re-identify (2026-12-04, Talk to Me): a full refresh queued before it ran after it and
+    // re-guessed the wrong title from the file name; a scan isn't needed when no file was removed.
+    expect(calls).toEqual(['db.backup', 'jellyfin.reidentify jf2 Movie {"tmdb":282035}']);
   });
 
   it('remove-metadata refused when helper not configured', async () => {

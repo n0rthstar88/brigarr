@@ -27,6 +27,9 @@ import { createImportService } from './import-service';
 import { probeFile } from './probe';
 import { createLibraryService, nextRefreshDelayMs } from './library-service';
 import { createReleaseService } from './release-service';
+import { createShowService } from './show-service';
+import { createMovieService } from './movie-service';
+import { createProgressService } from './progress-service';
 import { createReleaseWorker } from './release-worker';
 import { buildServer } from './routes';
 import { scanRoots } from './disk-scan';
@@ -190,6 +193,10 @@ async function main() {
     ? undefined
     : createReleaseService({ arr: { sonarr: writers.sonarr as ArrWriter, radarr: writers.radarr as ArrWriter }, lock, writesOn: () => writesFor('downloads'), db });
 
+  // The show page (Sonarr's series page inside Brigarr): not in dev-fake mode.
+  const shows = fake ? undefined : createShowService({ sonarr: writers.sonarr as ArrWriter, db, writesOn: () => writesFor('downloads') });
+  const movies = fake ? undefined : createMovieService({ radarr: writers.radarr as ArrWriter, db, writesOn: () => writesFor('downloads') });
+
   // Phase 5: the problems check (reads everything, writes only through fixes). Not in dev-fake mode.
   const helper = config.helper ? new HelperClient({ url: config.helper.url, token: config.helper.token, allowedHosts: config.writeHosts }) : null;
   const managedJf = writers.jellyfin as JellyfinWriter | null;
@@ -351,6 +358,8 @@ async function main() {
     held,
     imports,
     releases,
+    ...(shows ? { shows } : {}),
+    ...(movies ? { movies } : {}),
     problems,
     problemFixes,
     requests,
@@ -438,7 +447,8 @@ async function main() {
     beats.register('request tracker', 60_000);
     setInterval(() => void tracker.trackOnce().catch((e: unknown) => app.log.error({ err: e instanceof Error ? e.name : 'error' }, 'request tracking failed')).finally(() => beats.beat('request tracker')), 60_000).unref();
     if (config.internalApi) {
-      const internal = await buildInternalApi({ token: config.internalApi.token, ...(store ? { guestSettings: () => guestSettingsAnswer(store.snapshot()) } : {}), requests, ...(invites ? { invites } : {}), log: (line) => app.log.info(line), look: () => ({ ...look.get(), signin: { title: store?.get('GUEST_SIGNIN_TITLE') ?? '', subtitle: store?.get('GUEST_SIGNIN_SUBTITLE') ?? '', notice: store?.get('GUEST_SIGNIN_NOTICE') ?? '' } }), traffic: (snap) => { guestTraffic = { lastPush: Date.now(), snapshot: snap }; } });
+      const progress = shows && movies ? createProgressService({ db, shows, movies }) : null;
+      const internal = await buildInternalApi({ token: config.internalApi.token, ...(progress ? { progress: (k: 'movie' | 'show', t: number) => progress.progress(k, t) } : {}), ...(store ? { guestSettings: () => guestSettingsAnswer(store.snapshot()) } : {}), requests, ...(invites ? { invites } : {}), log: (line) => app.log.info(line), look: () => ({ ...look.get(), signin: { title: store?.get('GUEST_SIGNIN_TITLE') ?? '', subtitle: store?.get('GUEST_SIGNIN_SUBTITLE') ?? '', notice: store?.get('GUEST_SIGNIN_NOTICE') ?? '' } }), traffic: (snap) => { guestTraffic = { lastPush: Date.now(), snapshot: snap }; } });
       gateConnections(internal.server, config.internalApi.guestNet, 'only');
       await internal.listen({ host: '0.0.0.0', port: config.internalApi.port });
       app.log.info({ port: config.internalApi.port }, 'internal API for the guest piece listening');

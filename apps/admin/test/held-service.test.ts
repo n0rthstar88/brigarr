@@ -115,6 +115,28 @@ describe('held service decide', () => {
     ]);
   });
 
+  // 2026-12-09 (As Told By Ginger S01E14-E16): Sonarr throws a NullReferenceException on a manual import that names
+  // a download id it no longer tracks, so a named import sends the id only while the app's queue still has it.
+  it('a named held copy its app dropped from the queue is imported without the download id', async () => {
+    const s = setup({ queue: [] });
+    const f = file(NAMES[0]!);
+    const row = job(s.db, [f], { named: { app: 'sonarr', titleId: 42, episodes: { [p(NAMES[0]!)]: [EPS[0]!] } } });
+    await s.held.decide(row.id, body({ approve: [p(NAMES[0]!)] }), JAMES);
+    expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toEqual([
+      { path: p(NAMES[0]!), titleId: 42, episodeIds: [EPS[0]], quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: 'GRP' },
+    ]);
+  });
+
+  it('a named held copy still in its app\'s queue keeps the download id', async () => {
+    const s = setup();
+    const f = file(NAMES[0]!);
+    const row = job(s.db, [f], { named: { app: 'sonarr', titleId: 42, episodes: { [p(NAMES[0]!)]: [EPS[0]!] } } });
+    await s.held.decide(row.id, body({ approve: [p(NAMES[0]!)] }), JAMES);
+    expect(s.arr.sonarr.manualImport.mock.calls[0]![0]).toEqual([
+      { path: p(NAMES[0]!), titleId: 42, episodeIds: [EPS[0]], quality: { q: 1 }, languages: [{ id: 1 }], releaseGroup: 'GRP', downloadId: NZO.toUpperCase() },
+    ]);
+  });
+
   it('approve 3 of a 4-file pack imports 3 and leaves 1 waiting', async () => {
     const s = setup();
     const row = job(s.db, NAMES.map((n) => file(n)));
@@ -177,7 +199,7 @@ describe('held service decide', () => {
     s.arr.sonarr.removeFromQueue.mockResolvedValueOnce(false);
     const row = job(s.db, NAMES.map((n) => file(n)));
     const res = await s.held.decide(row.id, body({ reject: NAMES.map(p) }), JAMES);
-    expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: false, search: false });
+    expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: true, search: false });
     expect(res).toMatchObject({ status: 'deleted', queueId: null, wouldAutoDelete: false });
     for (const n of NAMES) expect(existsSync(p(n))).toBe(false);
   });
@@ -208,12 +230,13 @@ describe('held service decide', () => {
     expect(u.arr.sonarr.removeFromQueue).not.toHaveBeenCalled();
   });
 
-  it('rejecting every file without blockRelease takes it out of the queue without blocklist or search', async () => {
+  // 2026-12-09: without a blocklist the app grabbed the same release again a minute later (As Told By Ginger S03).
+  it('rejecting every file without blockRelease takes it out of the queue, blocklisted, without search', async () => {
     const s = setup();
     const row = job(s.db, NAMES.map((n) => file(n)));
     const res = await s.held.decide(row.id, body({ reject: NAMES.map(p) }), JAMES);
     expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledTimes(1);
-    expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: false, search: false });
+    expect(s.arr.sonarr.removeFromQueue).toHaveBeenCalledWith(7, { blocklist: true, search: false });
     expect(res.status).toBe('deleted');
     expect(existsSync(join(tmp, 'held', NZO))).toBe(false);
     expect(existsSync(join(tmp, 'held'))).toBe(true);
@@ -483,7 +506,7 @@ describe('held service decide', () => {
     for (const n of NAMES) expect(existsSync(p(n))).toBe(false);
     expect(s.db.getHeld(row.id)).toMatchObject({ status: 'waiting' });
     const res = await s.held.decide(row.id, body({}), JAMES);
-    expect(s.arr.sonarr.removeFromQueue).toHaveBeenLastCalledWith(7, { blocklist: false, search: false });
+    expect(s.arr.sonarr.removeFromQueue).toHaveBeenLastCalledWith(7, { blocklist: true, search: false });
     expect(res.status).toBe('deleted');
   });
 

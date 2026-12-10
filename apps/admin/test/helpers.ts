@@ -17,7 +17,7 @@ export function goodEnv(): NodeJS.ProcessEnv {
 }
 
 import type { LibraryItem } from '@brigarr/contracts';
-import type { AdminSession } from '../src/server/auth-types';
+import type { AdminSession, AuthPlugin } from '../src/server/auth-types';
 
 export const james: AdminSession = { sub: 'u1', name: 'James', groups: ['brigarr-admins'], expiresAt: Number.MAX_SAFE_INTEGER };
 
@@ -86,3 +86,15 @@ export function stubArr(app: 'sonarr' | 'radarr', opts: { failWith?: Error } = {
     saveQualityProfile: async (p: QualityProfile) => ({ ...p, id: 1 }),
   };
 }
+
+/** Route tests: an auth plugin that lets James in (allow) or answers 401. */
+export function stubAuth(allow: boolean): AuthPlugin {
+  return {
+    async register() {},
+    async requireAdmin(_req, reply) {
+      if (!allow) await reply.code(401).send({ error: 'sign-in required' });
+    },
+    currentAdmin: () => (allow ? { sub: 'u1', name: 'James', groups: ['brigarr-admins'], expiresAt: Number.MAX_SAFE_INTEGER } : null),
+  };
+}
+

@@ -285,4 +285,25 @@ describe('library page: filters set before switching to Simple', () => {
     expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'data3' })).toBeTruthy();
   });
+
+  it('a show card opens its show page; a movie card opens its movie page', async () => {
+    const show = row({ key: 'sonarr:243', sourceId: 243, title: 'As Told By Ginger' });
+    respond({ items: [show, base], total: 2 });
+    const nav = vi.fn();
+    render(<LibraryPageView onNavigate={nav} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open As Told By Ginger' }));
+    expect(nav).toHaveBeenCalledWith('show', { showId: 243 });
+    fireEvent.click(screen.getByRole('button', { name: "Open Kiki's Delivery Service" }));
+    expect(nav).toHaveBeenCalledWith('movie', { movieId: 2 });
+  });
+
+  it('in Select mode a show card does not open', async () => {
+    const show = row({ key: 'sonarr:243', sourceId: 243, title: 'As Told By Ginger' });
+    respond({ items: [show], total: 1 });
+    const nav = vi.fn();
+    render(<LibraryPageView onNavigate={nav} />);
+    await screen.findByText('As Told By Ginger');
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    expect(screen.queryByRole('button', { name: 'Open As Told By Ginger' })).toBeNull();
+  });
 });

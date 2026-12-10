@@ -13,7 +13,7 @@ const sig = (size: string, file: string, k: string, id: number) => signImage(IMG
 
 const kid: Viewer = { guestId: 2, jellyfinId: 'k', name: 'Kids', role: 'kid', kidsProfile: false };
 
-async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createError?: GuestError; webDir?: string } = {}) {
+async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createError?: GuestError; webDir?: string; progress?: (k: 'movie' | 'show', id: number) => Promise<unknown> } = {}) {
   const calls: string[] = [];
   const auth = {
     register: async () => {},
@@ -35,7 +35,8 @@ async function server(signedIn: boolean, o: { throwOnTitle?: boolean; createErro
     approvals: () => [],
     decide: async (_v: Viewer, id: number, b: unknown) => { calls.push(`decide:${id}:${JSON.stringify(b)}`); },
   };
-  const app = await buildGuestServer({ version: '0.7.0', auth, catalog, images, imageKey: IMG_KEY, requests, ...(o.webDir ? { webDir: o.webDir } : {}) });
+  const progress = o.progress ? async (k: 'movie' | 'show', id: number) => { calls.push(`progress:${k}:${id}`); return o.progress!(k, id) as never; } : undefined;
+  const app = await buildGuestServer({ version: '0.7.0', auth, catalog, images, imageKey: IMG_KEY, requests, ...(progress ? { progress } : {}), ...(o.webDir ? { webDir: o.webDir } : {}) });
   return { app, calls };
 }
 
@@ -182,3 +183,29 @@ describe('guide route (phase 6d)', () => {
     expect((await app.inject({ method: 'GET', url: '/api/guide' })).json()).toMatchObject({ ownerName: 'the owner', houseRules: '', kind: 'regular' });
   });
 });
+
+describe('guest progress route', () => {
+  const READY = { kind: 'movie', state: 'ready', percent: null };
+
+  it('answers progress for a title the viewer can see', async () => {
+    const { app, calls } = await server(true, { progress: async () => READY });
+    expect((await app.inject({ method: 'GET', url: '/api/title/movie/1/progress' })).json()).toEqual({ progress: READY });
+    expect(calls).toEqual(['title:movie:1', 'progress:movie:1']);
+  });
+
+  it('a hidden title is 404 and the admin is never asked; bad input is 400; no session is 401', async () => {
+    const { app, calls } = await server(true, { progress: async () => READY });
+    expect((await app.inject({ method: 'GET', url: '/api/title/movie/2/progress' })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/api/title/tv/1/progress' })).statusCode).toBe(400);
+    expect(calls).toEqual(['title:movie:2']);
+    expect((await (await server(false, { progress: async () => READY })).app.inject({ method: 'GET', url: '/api/title/movie/1/progress' })).statusCode).toBe(401);
+  });
+
+  it('the admin down, or not configured, is simply no progress', async () => {
+    const down = await server(true, { progress: async () => { throw new Error('admin down'); } });
+    expect((await down.app.inject({ method: 'GET', url: '/api/title/show/1/progress' })).json()).toEqual({ progress: null });
+    const none = await server(true);
+    expect((await none.app.inject({ method: 'GET', url: '/api/title/show/1/progress' })).json()).toEqual({ progress: null });
+  });
+});
+

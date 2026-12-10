@@ -835,3 +835,203 @@ describe('ArrWriter download client (wizard)', () => {
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/api/v3/config/downloadclient/1', body: { id: 1, enableCompletedDownloadHandling: true, autoRedownloadFailed: true } });
   });
 });
+
+describe('ArrWriter show page reads', () => {
+  const ginger = {
+    id: 243, title: 'As Told By Ginger', year: 2000, status: 'ended', network: 'Nickelodeon', runtime: 25, certification: 'TV-Y7',
+    overview: 'Ginger…', path: '/data2/Kids/As Told By Ginger', qualityProfileId: 7, monitored: true,
+    statistics: { sizeOnDisk: 20e9 },
+    images: [{ coverType: 'banner', remoteUrl: 'https://img/b.jpg' }, { coverType: 'poster', remoteUrl: 'https://img/p.jpg' }],
+    seasons: [
+      { seasonNumber: 0, monitored: false, statistics: { episodeCount: 0, episodeFileCount: 1, totalEpisodeCount: 1, sizeOnDisk: 1e8 } },
+      { seasonNumber: 1, monitored: true, statistics: { episodeCount: 20, episodeFileCount: 20, totalEpisodeCount: 20, sizeOnDisk: 4e9 } },
+    ],
+  };
+
+  it('series maps the header and seasons', async () => {
+    const s = setup('sonarr', () => ginger);
+    expect(await s.writer.series(243)).toEqual({
+      id: 243, title: 'As Told By Ginger', year: 2000, status: 'ended', network: 'Nickelodeon', runtimeMin: 25, certification: 'TV-Y7',
+      overview: 'Ginger…', path: '/data2/Kids/As Told By Ginger', qualityProfileId: 7, monitored: true, sizeBytes: 20e9,
+      posterRemoteUrl: 'https://img/p.jpg',
+      seasons: [
+        { season: 0, monitored: false, aired: 0, onDisk: 1, total: 1, sizeBytes: 1e8 },
+        { season: 1, monitored: true, aired: 20, onDisk: 20, total: 20, sizeBytes: 4e9 },
+      ],
+    });
+    expect(s.calls[0]).toMatchObject({ method: 'GET', path: '/api/v3/series/243' });
+  });
+
+  it('series is null when Sonarr answers 404', async () => {
+    const s = setup('sonarr', () => new Response('{"message":"NotFound"}', { status: 404 }));
+    expect(await s.writer.series(9)).toBeNull();
+  });
+
+  it('episodeList turns episodeFileId 0 into null', async () => {
+    const s = setup('sonarr', () => [
+      { id: 1, seasonNumber: 1, episodeNumber: 1, title: 'Ginger the Juvey', airDateUtc: '2000-10-25T00:00:00Z', monitored: true, hasFile: true, episodeFileId: 5, overview: 'o' },
+      { id: 2, seasonNumber: 1, episodeNumber: 2, monitored: false, hasFile: false, episodeFileId: 0 },
+    ]);
+    expect(await s.writer.episodeList(243)).toEqual([
+      { id: 1, season: 1, episode: 1, title: 'Ginger the Juvey', airDateUtc: '2000-10-25T00:00:00Z', monitored: true, hasFile: true, episodeFileId: 5, overview: 'o' },
+      { id: 2, season: 1, episode: 2, title: null, airDateUtc: null, monitored: false, hasFile: false, episodeFileId: null, overview: null },
+    ]);
+    expect(s.calls[0]!.path).toBe('/api/v3/episode?seriesId=243');
+  });
+
+  it('episodeFiles maps quality and media info', async () => {
+    const s = setup('sonarr', () => [{
+      id: 13044, relativePath: 'Season 1/x.mp4', path: '/d/Season 1/x.mp4', size: 6e8, releaseGroup: 'AndreMor',
+      quality: { quality: { name: 'WEBDL-480p' } },
+      mediaInfo: { resolution: '768x576', videoCodec: 'x264', audioLanguages: 'English/Spanish', subtitles: 'English' },
+    }]);
+    expect(await s.writer.episodeFiles(243)).toEqual([{
+      id: 13044, relativePath: 'Season 1/x.mp4', path: '/d/Season 1/x.mp4', sizeBytes: 6e8, quality: 'WEBDL-480p', resolution: '768x576',
+      videoCodec: 'x264', audio: ['English', 'Spanish'], subtitles: ['English'], releaseGroup: 'AndreMor', episodeIds: [],
+    }]);
+    expect(s.calls[0]!.path).toBe('/api/v3/episodefile?seriesId=243');
+  });
+
+  it('episodeHistory maps a failed download with its reason', async () => {
+    const s = setup('sonarr', () => ({ records: [
+      { date: '2026-12-09T07:33:00Z', eventType: 'downloadFailed', sourceTitle: 'As.Told.By.Ginger.S01…', quality: { quality: { name: 'HDTV-1080p' } }, data: { message: 'Repair failed, not enough repair blocks (14 short)' } },
+      { date: '2026-12-09T07:24:00Z', eventType: 'downloadFolderImported', sourceTitle: 'x', data: {} },
+      { date: '2026-12-09T07:20:00Z', eventType: 'seriesFolderImported', data: {} },
+    ] }));
+    expect(await s.writer.episodeHistory(18657)).toEqual([
+      { at: '2026-12-09T07:33:00Z', kind: 'failed', sourceTitle: 'As.Told.By.Ginger.S01…', quality: 'HDTV-1080p', message: 'Repair failed, not enough repair blocks (14 short)' },
+      { at: '2026-12-09T07:24:00Z', kind: 'imported', sourceTitle: 'x', quality: null, message: null },
+      { at: '2026-12-09T07:20:00Z', kind: 'other', sourceTitle: null, quality: null, message: null },
+    ]);
+    expect(s.calls[0]!.path).toBe('/api/v3/history?episodeId=18657&pageSize=50&sortKey=date&sortDirection=descending');
+  });
+
+  it('commandState maps Sonarr states', async () => {
+    const st = (status: string, message?: string) => setup('sonarr', () => ({ id: 5, status, ...(message ? { message } : {}) }));
+    expect(await st('queued').writer.commandState(5)).toEqual({ id: 5, state: 'queued', message: null });
+    expect(await st('started').writer.commandState(5)).toEqual({ id: 5, state: 'running', message: null });
+    expect(await st('completed', 'Completed').writer.commandState(5)).toEqual({ id: 5, state: 'done', message: 'Completed' });
+    expect(await st('aborted', 'Stopped').writer.commandState(5)).toEqual({ id: 5, state: 'failed', message: 'Stopped' });
+  });
+
+  it('every show read is Sonarr-only', async () => {
+    const r = setup('radarr', () => ({}));
+    await expect(r.writer.series(1)).rejects.toThrow('shows are a Sonarr call');
+    await expect(r.writer.episodeList(1)).rejects.toThrow('shows are a Sonarr call');
+    await expect(r.writer.episodeFiles(1)).rejects.toThrow('shows are a Sonarr call');
+    await expect(r.writer.episodeHistory(1)).rejects.toThrow('shows are a Sonarr call');
+    expect(r.calls).toHaveLength(0);
+  });
+});
+
+describe('ArrWriter show page writes', () => {
+  const series = { id: 3, monitored: true, seasons: [{ seasonNumber: 1, monitored: true }, { seasonNumber: 2, monitored: true }] };
+
+  it('setSeasonMonitored flips only that season', async () => {
+    const s = setup('sonarr', (c) => (c.method === 'GET' ? series : { id: 3 }));
+    await s.writer.setSeasonMonitored(3, 2, false);
+    expect(s.calls[1]).toMatchObject({ method: 'PUT', path: '/api/v3/series/3?moveFiles=false' });
+    const b = s.calls[1]!.body as { monitored: boolean; seasons: { monitored: boolean }[] };
+    expect(b.seasons.map((x) => x.monitored)).toEqual([true, false]);
+    expect(b.monitored).toBe(true);
+  });
+
+  it('setSeriesMonitored flips only the series', async () => {
+    const s = setup('sonarr', (c) => (c.method === 'GET' ? series : { id: 3 }));
+    await s.writer.setSeriesMonitored(3, false);
+    const b = s.calls[1]!.body as { monitored: boolean; seasons: { monitored: boolean }[] };
+    expect(b.monitored).toBe(false);
+    expect(b.seasons.map((x) => x.monitored)).toEqual([true, true]);
+  });
+
+  it('setEpisodesMonitored sends the ids; more than 500 throws before any call', async () => {
+    const s = setup('sonarr', () => null);
+    await s.writer.setEpisodesMonitored([1, 2], true);
+    expect(s.calls[0]).toEqual({ method: 'PUT', path: '/api/v3/episode/monitor', body: { episodeIds: [1, 2], monitored: true } });
+    const t = setup('sonarr', () => null);
+    await expect(t.writer.setEpisodesMonitored(Array.from({ length: 501 }, (_, i) => i + 1), true)).rejects.toThrow();
+    expect(t.calls).toHaveLength(0);
+  });
+
+  it('startCommand returns the command id and throws without one', async () => {
+    const s = setup('sonarr', () => ({ id: 77 }));
+    expect(await s.writer.startCommand({ name: 'EpisodeSearch', episodeIds: [4] })).toBe(77);
+    expect(s.calls[0]).toEqual({ method: 'POST', path: '/api/v3/command', body: { name: 'EpisodeSearch', episodeIds: [4] } });
+    const t = setup('sonarr', () => ({}));
+    await expect(t.writer.startCommand({ name: 'RefreshSeries', seriesId: 3 })).rejects.toThrow('command not accepted');
+  });
+
+  it('show writes are Sonarr-only and refused when writes are off', async () => {
+    const r = setup('radarr', () => ({ id: 1 }));
+    await expect(r.writer.startCommand({ name: 'RefreshSeries', seriesId: 1 })).rejects.toThrow('shows are a Sonarr call');
+    const off = setup('sonarr', (c) => (c.method === 'GET' ? series : { id: 1 }), new Set());
+    await expect(off.writer.setSeriesMonitored(3, false)).rejects.toThrow('writes are off');
+    await expect(off.writer.setSeasonMonitored(3, 1, false)).rejects.toThrow('writes are off');
+    await expect(off.writer.setEpisodesMonitored([1], false)).rejects.toThrow('writes are off');
+    await expect(off.writer.startCommand({ name: 'SeriesSearch', seriesId: 3 })).rejects.toThrow('writes are off');
+    expect(off.calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
+  });
+});
+
+describe('ArrWriter movie page', () => {
+  const lo = {
+    id: 5, title: 'Lo', year: 2019, status: 'released', studio: 'A24', runtime: 101, certification: 'PG-13', overview: 'o',
+    path: '/data3/Movies/Lo (2019)', qualityProfileId: 4, monitored: true, sizeOnDisk: 2e9, isAvailable: true,
+    images: [{ coverType: 'poster', remoteUrl: 'https://img/p.jpg' }],
+    movieFile: {
+      id: 77, relativePath: 'Lo.mkv', path: '/data3/Movies/Lo (2019)/Lo.mkv', size: 2e9, releaseGroup: 'BRIGTEST',
+      quality: { quality: { name: 'WEBDL-1080p' } }, mediaInfo: { resolution: '1920x1080', videoCodec: 'x265', audioLanguages: 'English / French', subtitles: 'English' },
+    },
+  };
+
+  it('movie maps the header and the embedded file', async () => {
+    const s = setup('radarr', () => lo);
+    expect(await s.writer.movie(5)).toEqual({
+      id: 5, title: 'Lo', year: 2019, status: 'released', studio: 'A24', runtimeMin: 101, certification: 'PG-13', overview: 'o',
+      path: '/data3/Movies/Lo (2019)', qualityProfileId: 4, monitored: true, sizeBytes: 2e9, isAvailable: true, posterRemoteUrl: 'https://img/p.jpg',
+      file: {
+        id: 77, relativePath: 'Lo.mkv', path: '/data3/Movies/Lo (2019)/Lo.mkv', sizeBytes: 2e9, quality: 'WEBDL-1080p', resolution: '1920x1080',
+        videoCodec: 'x265', audio: ['English', 'French'], subtitles: ['English'], releaseGroup: 'BRIGTEST',
+      },
+    });
+    expect(s.calls[0]).toMatchObject({ method: 'GET', path: '/api/v3/movie/5' });
+  });
+
+  it('movie without a file has file null; 404 is null', async () => {
+    const s = setup('radarr', () => ({ ...lo, movieFile: undefined, sizeOnDisk: 0 }));
+    expect((await s.writer.movie(5))?.file).toBeNull();
+    const g = setup('radarr', () => new Response('{"message":"NotFound"}', { status: 404 }));
+    expect(await g.writer.movie(9)).toBeNull();
+  });
+
+  it('movieHistory maps Radarr events', async () => {
+    const s = setup('radarr', () => [
+      { date: '2026-12-09T07:00:00Z', eventType: 'downloadFailed', sourceTitle: 'Lo.2019', quality: { quality: { name: 'WEBDL-1080p' } }, data: { message: 'Repair failed' } },
+      { date: '2026-12-08T07:00:00Z', eventType: 'movieFileDeleted', sourceTitle: 'Lo.old', data: { reason: 'Upgrade' } },
+    ]);
+    expect(await s.writer.movieHistory(5)).toEqual([
+      { at: '2026-12-09T07:00:00Z', kind: 'failed', sourceTitle: 'Lo.2019', quality: 'WEBDL-1080p', message: 'Repair failed' },
+      { at: '2026-12-08T07:00:00Z', kind: 'deleted', sourceTitle: 'Lo.old', quality: null, message: 'Upgrade' },
+    ]);
+    expect(s.calls[0]!.path).toBe('/api/v3/history/movie?movieId=5');
+  });
+
+  it('setMovieMonitored changes only monitored; commands return their id; commandState works on Radarr', async () => {
+    const s = setup('radarr', (c) => (c.method === 'GET' && c.path === '/api/v3/movie/5' ? lo
+      : c.method === 'POST' ? { id: 91 } : c.method === 'GET' ? { status: 'completed', message: 'Completed' } : {}));
+    await s.writer.setMovieMonitored(5, false);
+    const put = s.calls.find((c) => c.method === 'PUT')!;
+    expect(put.path).toBe('/api/v3/movie/5?moveFiles=false');
+    expect(put.body).toMatchObject({ id: 5, monitored: false, qualityProfileId: 4 });
+    expect(await s.writer.startMovieCommand({ name: 'MoviesSearch', movieIds: [5] })).toBe(91);
+    expect(s.calls.at(-1)).toMatchObject({ method: 'POST', path: '/api/v3/command', body: { name: 'MoviesSearch', movieIds: [5] } });
+    expect(await s.writer.commandState(91)).toEqual({ id: 91, state: 'done', message: 'Completed' });
+  });
+
+  it('movie calls refuse Sonarr', async () => {
+    const s = setup('sonarr', () => ({}));
+    await expect(s.writer.movie(5)).rejects.toThrow('movies are a Radarr call');
+    await expect(s.writer.setMovieMonitored(5, true)).rejects.toThrow('movies are a Radarr call');
+    expect(s.calls).toEqual([]);
+  });
+});

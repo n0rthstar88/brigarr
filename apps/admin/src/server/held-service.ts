@@ -150,7 +150,8 @@ export function createHeldService(deps: HeldServiceDeps): HeldService {
     // "Let me pick another" blocks without the app's automatic search: James picks the next release himself.
     const queueRemoval = block
       ? { blocklist: true, search: !body.pickMyself }
-      : finished && !anyApproved && tracked ? { blocklist: false, search: false } : null;
+      // Every file rejected: blocklisted too, or the app grabs the same release again (2026-12-09); no search.
+      : finished && !anyApproved && tracked ? { blocklist: true, search: false } : null;
     const clearHistory = finished && row.downloadId === null && NZO_ID.test(row.nzoId) && deps.sab !== null;
     return { approve, anyway, reject, finished, anyApproved, block, queueRemoval, clearHistory };
   }

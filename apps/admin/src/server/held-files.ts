@@ -82,9 +82,21 @@ export async function planImport(
   let titleId: number;
   let allowedEpisodes: Set<number> | null = null;
   let named: Map<string, number[]> = new Map();
+  let withDownloadId = explicit?.withDownloadId ?? true;
   if (explicit) {
     titleId = explicit.titleId;
     allowedEpisodes = explicit.allowedEpisodes ? new Set(explicit.allowedEpisodes) : null;
+    // Sonarr throws (NullReferenceException) on a download id it no longer tracks: send it only while it's queued.
+    if (withDownloadId && row.downloadId !== null) {
+      let queue: QueueItem[];
+      try {
+        queue = await ctx.arr[app].queue();
+      } catch (e: unknown) {
+        return { ok: 'later', why: errText(e) };
+      }
+      const id = row.downloadId.toLowerCase();
+      withDownloadId = queue.some((q) => q.downloadId?.toLowerCase() === id);
+    }
   } else if (row.downloadId !== null) {
     let queue: QueueItem[];
     try {
@@ -139,7 +151,7 @@ export async function planImport(
     }
     out.push({
       path: c.path, titleId, ...(episodeIds ? { episodeIds } : {}), quality: c.quality, languages: c.languages, releaseGroup: c.releaseGroup,
-      ...(row.downloadId !== null && (explicit?.withDownloadId ?? true) ? { downloadId: row.downloadId } : {}),
+      ...(row.downloadId !== null && withDownloadId ? { downloadId: row.downloadId } : {}),
     });
   }
   if (out.length === 0) return { ok: false, note: 'Nothing to import' };

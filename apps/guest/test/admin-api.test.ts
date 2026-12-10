@@ -35,3 +35,16 @@ describe('admin internal API client', () => {
     expect(calls).toEqual([{ url: 'http://brigarr-admin:8793/internal/traffic', method: 'POST', auth: `Bearer ${TOKEN}`, body: { at: 'x', minutes: [] } }]);
   });
 });
+
+describe('admin internal API client: progress', () => {
+  it('asks by kind and TMDB id with the token, within a few seconds', async () => {
+    const { api, calls } = setup(() => Response.json({ progress: { kind: 'movie', state: 'ready', percent: null } }));
+    expect(await api.progress('movie', 555)).toEqual({ kind: 'movie', state: 'ready', percent: null });
+    expect(calls).toEqual([{ url: 'http://brigarr-admin:8793/internal/progress?kind=movie&tmdbId=555', method: 'GET', auth: `Bearer ${TOKEN}`, body: undefined }]);
+  });
+
+  it('an answer that is not the progress shape is refused', async () => {
+    const { api } = setup(() => Response.json({ progress: { kind: 'movie', state: 'ready', percent: null, path: '/secret' } }));
+    await expect(api.progress('movie', 1)).rejects.toThrow();
+  });
+});

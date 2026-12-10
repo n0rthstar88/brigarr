@@ -1,6 +1,6 @@
 import { registerTraffic, type Traffic } from './traffic';
 import fastifyStatic from '@fastify/static';
-import { GuestRequestBody, MediaKind, SearchQuery, parseBuildInfo, type BuildInfo, type GuideInfo, type Viewer } from '@brigarr/contracts';
+import { GuestRequestBody, MediaKind, SearchQuery, parseBuildInfo, type BuildInfo, type GuestProgress, type GuideInfo, type Viewer } from '@brigarr/contracts';
 import { existsSync } from 'node:fs';
 import Fastify, { type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import { z } from 'zod';
@@ -32,6 +32,8 @@ export interface GuestServerDeps {
   /** 6d: the welcome guide — house rules from the admin, addresses from settings. */
   guide?: { source: { guide(kind: 'regular' | 'kid'): Promise<GuideInfo> }; jellyfinUrl: string; siteUrl: string };
   catalog: Pick<Catalog, 'home' | 'search' | 'title' | 'person' | 'allowedImage'>;
+  /** What's on the server for a title (read only); absent when the admin's internal API isn't configured. */
+  progress?: (kind: MediaKind, tmdbId: number) => Promise<GuestProgress | null>;
   images: Pick<ImageCache, 'get'>;
   /** 6b; absent when the admin's internal API isn't configured. */
   requests?: Pick<GuestRequests, 'create' | 'mine' | 'approvals' | 'decide'>;
@@ -165,6 +167,21 @@ export async function buildGuestServer(deps: GuestServerDeps) {
     if (!kind.success || !id.success) return reply.code(400).send({ error: 'bad request' });
     const t = await deps.catalog.title(await viewer(req), kind.data, id.data);
     return t ?? reply.code(404).send({ error: 'not found' });
+  });
+
+  // "On the server": only for a title this viewer may see (kids profile), and never an error: no answer is no section.
+  app.get('/api/title/:kind/:id/progress', guest, async (req, reply) => {
+    const p = req.params as { kind: string; id: string };
+    const kind = MediaKind.safeParse(p.kind);
+    const id = Id.safeParse(p.id);
+    if (!kind.success || !id.success) return reply.code(400).send({ error: 'bad request' });
+    if (!(await deps.catalog.title(await viewer(req), kind.data, id.data))) return reply.code(404).send({ error: 'not found' });
+    if (!deps.progress) return { progress: null };
+    try {
+      return { progress: await deps.progress(kind.data, id.data) };
+    } catch {
+      return { progress: null };
+    }
   });
 
   app.get('/api/person/:id', guest, async (req, reply) => {
