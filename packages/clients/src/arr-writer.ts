@@ -2,7 +2,7 @@
 // Radarr BulkMoveMovie / MoveMovie. The copies' command history holds no move yet, so these come from the apps'
 // public source on GitHub (develop branch: NzbDrone.Core/Tv/Commands/{BulkMoveSeries,MoveSeries}Command.cs and
 // NzbDrone.Core/Movies/Commands/{BulkMoveMovie,MoveMovie}Command.cs; name = class name without "Command").
-import type { CommandState, EpisodeFileView, MovieFileView, Release, ShowHistoryEvent } from '@brigarr/contracts';
+import type { CommandState, EpisodeFileView, MovieFileView, Release, RenameItem, SeriesHistoryEvent, ShowEdit, ShowHistoryEvent } from '@brigarr/contracts';
 import { ClientError, readOnlyFetch, writeFetch } from './http';
 import { KEEP_MANUAL_BACKUPS, oldManualBackups } from './backups';
 import { arrRequest, type ArrClientOptions } from './map-common';
@@ -877,11 +877,83 @@ export class ArrWriter {
 
   /** Starts one of the show page's Sonarr commands and returns its id (the page follows it with commandState). */
   async startCommand(body: { name: 'RefreshSeries'; seriesId: number } | { name: 'SeriesSearch'; seriesId: number }
-    | { name: 'SeasonSearch'; seriesId: number; seasonNumber: number } | { name: 'EpisodeSearch'; episodeIds: number[] }): Promise<number> {
+    | { name: 'SeasonSearch'; seriesId: number; seasonNumber: number } | { name: 'EpisodeSearch'; episodeIds: number[] }
+    | { name: 'RenameFiles'; seriesId: number; files: number[] }): Promise<number> {
     this.sonarrOnly();
     const o = asObj(await this.write('POST', '/api/v3/command', body));
     if (!o || typeof o.id !== 'number') throw new ClientError(this.app, 'command not accepted');
     return o.id;
+  }
+
+  /** What Sonarr would rename for a series, file by file (paths relative to the series folder). */
+  async renamePreview(seriesId: number): Promise<RenameItem[]> {
+    this.sonarrOnly();
+    return (await this.list(`/api/v3/rename?seriesId=${seriesId}`)).flatMap((r) => {
+      const o = asObj(r);
+      if (!o || typeof o.episodeFileId !== 'number') return [];
+      return [{
+        fileId: o.episodeFileId, season: typeof o.seasonNumber === 'number' ? o.seasonNumber : 0,
+        episodes: Array.isArray(o.episodeNumbers) ? o.episodeNumbers.filter((n): n is number => typeof n === 'number') : [],
+        existing: str(o.existingPath) ?? '', renamed: str(o.newPath) ?? '',
+      }];
+    });
+  }
+
+  /** Deletes episode files from disk (Manage Episodes). The caller backs Sonarr up first. */
+  async deleteEpisodeFiles(fileIds: number[]): Promise<void> {
+    this.sonarrOnly();
+    if (fileIds.length > MAX_EDIT_IDS) throw new ClientError(this.app, 'too many files in one call');
+    await this.write('DELETE', '/api/v3/episodefile/bulk', { episodeFileIds: fileIds });
+  }
+
+  /** The fields the show page's Edit changes, as Sonarr has them now. */
+  async seriesEdit(id: number): Promise<ShowEdit> {
+    this.sonarrOnly();
+    const o = asObj(await this.get(`/api/v3/series/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    const type = str(o.seriesType);
+    return {
+      monitored: o.monitored === true, monitorNewItems: o.monitorNewItems === 'none' ? 'none' : 'all',
+      qualityProfileId: typeof o.qualityProfileId === 'number' ? o.qualityProfileId : 0,
+      seriesType: type === 'daily' || type === 'anime' ? type : 'standard', seasonFolder: o.seasonFolder === true,
+      tags: Array.isArray(o.tags) ? o.tags.filter((t): t is number => typeof t === 'number') : [],
+    };
+  }
+
+  /** Edit: only the ShowEdit fields change; the rest of the series is sent back as Sonarr gave it. */
+  async editSeries(id: number, edit: ShowEdit): Promise<void> {
+    this.sonarrOnly();
+    const o = asObj(await this.get(`/api/v3/series/${id}`));
+    if (!o) throw new ClientError(this.app, 'invalid JSON');
+    await this.write('PUT', `/api/v3/series/${id}?moveFiles=false`, { ...o, ...edit });
+  }
+
+  /** Deletes the series from Sonarr, its files too when asked. The caller backs Sonarr up first. */
+  async deleteSeries(id: number, deleteFiles: boolean, addImportListExclusion: boolean): Promise<void> {
+    this.sonarrOnly();
+    await this.write('DELETE', `/api/v3/series/${id}?deleteFiles=${deleteFiles}&addImportListExclusion=${addImportListExclusion}`);
+  }
+
+  /**
+   * The whole series' history, newest first, each event labelled with its episode (S01E14): from `labels` by episodeId
+   * (Sonarr v4 leaves the episode out of this answer), else from an embedded episode.
+   */
+  async seriesHistory(seriesId: number, labels: ReadonlyMap<number, string> = new Map()): Promise<SeriesHistoryEvent[]> {
+    this.sonarrOnly();
+    const raw = await this.get(`/api/v3/history/series?seriesId=${seriesId}&includeEpisode=true`);
+    const rows = (Array.isArray(raw) ? raw : []).slice();
+    rows.sort((a, b) => String(asObj(b)?.date ?? '').localeCompare(String(asObj(a)?.date ?? '')));
+    const pad = (n: unknown) => (typeof n === 'number' ? String(n).padStart(2, '0') : null);
+    return rows.slice(0, 200).flatMap((r) => {
+      const [event] = historyEvents([r]);
+      if (!event) return [];
+      const o = asObj(r);
+      const byId = typeof o?.episodeId === 'number' ? labels.get(o.episodeId) : undefined;
+      const e = asObj(o?.episode);
+      const s = pad(e?.seasonNumber);
+      const n = pad(e?.episodeNumber);
+      return [{ ...event, episode: byId ?? (s !== null && n !== null ? `S${s}E${n}` : null) }];
+    });
   }
 
   private radarrOnly(): void {

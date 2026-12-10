@@ -8,6 +8,7 @@ import { AppSidebar } from '../components/AppSidebar';
 import { EpisodeDetails } from '../components/EpisodeDetails';
 import { EpisodeRow } from '../components/EpisodeRow';
 import { ReleasePicker } from '../components/ReleasePicker';
+import { DeleteShowDialog, EditShowDialog, ManageEpisodesDialog, RenameDialog, SeriesHistoryDialog, type ManageDialog } from '../components/ShowManage';
 import { ConflictError, GoneError, getCommand, getShow, pinTitle, refreshShow, searchShow, setMonitored, signOut } from '../api';
 import { SECTIONS_FOR, TARGET_LABELS } from '../labels';
 import { POLL_MS, SHOW_BUSY_POLL_MS, SHOW_IDLE_POLL_MS } from '../poll';
@@ -34,6 +35,7 @@ export function ShowPage(props: { showId: number; onNavigate(id: string, opts?: 
   const [details, setDetails] = useState<EpisodeView | null>(null);
   const [picking, setPicking] = useState<number | null>(null);
   const [sectionOpen, setSectionOpen] = useState(false);
+  const [dialog, setDialog] = useState<ManageDialog | null>(null);
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
 
@@ -160,6 +162,11 @@ export function ShowPage(props: { showId: number; onNavigate(id: string, opts?: 
                 onChange={() => void monitor({ scope: 'series', monitored: !show.monitored })} /> Monitored</label>{' '}
               <button type="button" className="hm-btn" disabled={off || isRunning('refresh')} onClick={() => void command('refresh', 'refresh', () => refreshShow(props.showId))}>Refresh &amp; Scan</button>{' '}
               <button type="button" className="hm-btn" disabled={off || isRunning('series')} onClick={() => search('series', { scope: 'series' })}>Search Monitored</button>{' '}
+              <button type="button" className="hm-pill" disabled={off} onClick={() => setDialog('rename')}>Preview Rename</button>{' '}
+              <button type="button" className="hm-pill" disabled={off} onClick={() => setDialog('manage')}>Manage Episodes</button>{' '}
+              <button type="button" className="hm-pill" onClick={() => setDialog('history')}>History</button>{' '}
+              <button type="button" className="hm-pill" disabled={off} onClick={() => setDialog('edit')}>Edit</button>{' '}
+              <button type="button" className="hm-pill" disabled={off} onClick={() => setDialog('delete')}>Delete</button>{' '}
               <button type="button" className="hm-pill" onClick={() => setSectionOpen((o) => !o)}>Change section</button>{' '}
               {cmdLine('refresh')} {cmdLine('series')}
             </p>
@@ -171,6 +178,11 @@ export function ShowPage(props: { showId: number; onNavigate(id: string, opts?: 
             {problem ? <p className="hm-error" role="alert">{problem}</p> : null}
           </div>
         </div>
+        {dialog === 'rename' ? <RenameDialog showId={show.id} pollMs={props.commandPollMs} onClose={() => setDialog(null)} onDone={() => void load()} /> : null}
+        {dialog === 'manage' ? <ManageEpisodesDialog show={show} advanced={advanced} onClose={() => setDialog(null)} onDone={() => void load()} /> : null}
+        {dialog === 'history' ? <SeriesHistoryDialog showId={show.id} advanced={advanced} onClose={() => setDialog(null)} /> : null}
+        {dialog === 'edit' ? <EditShowDialog show={show} onClose={() => setDialog(null)} onDone={() => void load()} onMoveStarted={() => props.onNavigate('moves')} /> : null}
+        {dialog === 'delete' ? <DeleteShowDialog show={show} onClose={() => setDialog(null)} onDeleted={() => props.onNavigate('library')} /> : null}
         {details ? (
           <EpisodeDetails key={details.id} showId={show.id} showTitle={show.title} episode={details} file={fileOf(details)} advanced={advanced}
             writes={show.writes} onClose={() => setDetails(null)} />

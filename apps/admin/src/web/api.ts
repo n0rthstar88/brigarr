@@ -6,7 +6,7 @@ import type {
   ChangeLogEntry, Classification, ClassificationReport, JellyfinUserAudit, LibraryPage, LibraryQuery, SourceStatus, TargetSection,
   MoveBatch, MovePlan, MoveRequest, WatchHistoryCount, LockState, HeldDecisionBody, HeldJob,
   ImportTarget, Release, ReleaseTarget, SearchHit, StuckItem,
-  CommandState, MonitorBody, MovieDetails, ShowDetails, ShowHistoryEvent, ShowSearchBody,
+  CommandState, MonitorBody, MovieDetails, ShowDetails, DeleteShowBody, RenameItem, SeriesHistoryEvent, ShowEdit, ShowEditView, ShowHistoryEvent, ShowSearchBody,
   DeletePreview, DeleteRequest, FixId, FixPreview, FixRequest, Problem, ProblemRun,
   AdminRequest, PersonSettings,
   InviteKind, InvitesAnswer, NewInviteAnswer,
@@ -485,6 +485,36 @@ export function testSettings(target: 'indexer' | 'server', input: IndexerInput |
   return action('/api/settings/test', 'POST', { target, input });
 }
 
+
+// ---- show page step 2 ----
+
+export async function getRenamePreview(id: number): Promise<RenameItem[]> {
+  return (await call<{ items: RenameItem[] }>(`/api/shows/${id}/rename`)).items;
+}
+
+export async function renameShowFiles(id: number, fileIds: number[]): Promise<number> {
+  return (await action<{ commandId: number }>(`/api/shows/${id}/rename`, 'POST', { fileIds })).commandId;
+}
+
+export function deleteShowFiles(id: number, fileIds: number[], confirm: string): Promise<{ ok: true }> {
+  return action(`/api/shows/${id}/delete-files`, 'POST', { fileIds, confirm });
+}
+
+export function getShowEdit(id: number): Promise<ShowEditView> {
+  return call<ShowEditView>(`/api/shows/${id}/edit`);
+}
+
+export function saveShowEdit(id: number, edit: ShowEdit): Promise<{ ok: true }> {
+  return action(`/api/shows/${id}/edit`, 'PUT', edit);
+}
+
+export function deleteShow(id: number, body: DeleteShowBody): Promise<{ ok: true }> {
+  return action(`/api/shows/${id}/delete`, 'POST', body);
+}
+
+export async function getSeriesHistory(id: number): Promise<SeriesHistoryEvent[]> {
+  return (await call<{ events: SeriesHistoryEvent[] }>(`/api/shows/${id}/history`)).events;
+}
 
 // ---- movie page ----
 

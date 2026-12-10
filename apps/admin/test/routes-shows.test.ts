@@ -12,6 +12,8 @@ const json = { 'x-brigarr': '1', 'content-type': 'application/json' };
 const poster = async () => ({ contentType: 'image/jpeg', body: new Uint8Array([0xff]) });
 const DETAILS = { id: 243, title: 'As Told By Ginger' } as ShowDetails;
 
+const EDIT = { monitored: true, monitorNewItems: 'all' as const, qualityProfileId: 7, seriesType: 'standard' as const, seasonFolder: true, tags: [] };
+
 interface Call { fn: string; args: unknown[] }
 
 async function server(allow: boolean, over: Partial<ShowService> = {}, withShows = true) {
@@ -23,6 +25,13 @@ async function server(allow: boolean, over: Partial<ShowService> = {}, withShows
     search: async (id, b, who) => { calls.push({ fn: 'search', args: [id, b, who.name] }); return 77; },
     refresh: async (id, who) => { calls.push({ fn: 'refresh', args: [id, who.name] }); return 78; },
     command: async (id, c) => { calls.push({ fn: 'command', args: [id, c] }); return { id: c, state: 'done', message: null }; },
+    renamePreview: async (id) => { calls.push({ fn: 'renamePreview', args: [id] }); return []; },
+    rename: async (id, b, who) => { calls.push({ fn: 'rename', args: [id, b, who.name] }); return 79; },
+    deleteFiles: async (id, b, who) => { calls.push({ fn: 'deleteFiles', args: [id, b, who.name] }); },
+    editView: async (id) => { calls.push({ fn: 'editView', args: [id] }); return { edit: EDIT, qualityProfiles: [], tags: [] }; },
+    edit: async (id, b, who) => { calls.push({ fn: 'edit', args: [id, b, who.name] }); },
+    deleteShow: async (id, b, who) => { calls.push({ fn: 'deleteShow', args: [id, b, who.name] }); },
+    seriesHistory: async (id) => { calls.push({ fn: 'seriesHistory', args: [id] }); return []; },
     ...over,
   };
   const app = await buildServer({
@@ -92,3 +101,32 @@ describe('show routes', () => {
     expect((await s.app.inject({ method: 'GET', url: '/api/shows/243' })).statusCode).toBe(503);
   });
 });
+
+describe('show routes step 2', () => {
+  it('rename, delete files, edit, delete show and history reach the service with the admin', async () => {
+    const s = await server(true);
+    const post = (url: string, body: unknown, method: 'POST' | 'PUT' = 'POST') => s.app.inject({ method, url, headers: json, payload: JSON.stringify(body) });
+    expect((await s.app.inject({ method: 'GET', url: '/api/shows/243/rename' })).json()).toEqual({ items: [] });
+    expect((await post('/api/shows/243/rename', { fileIds: [60] })).json()).toEqual({ commandId: 79 });
+    expect((await post('/api/shows/243/delete-files', { fileIds: [60], confirm: '1.2 GB' })).json()).toEqual({ ok: true });
+    expect((await s.app.inject({ method: 'GET', url: '/api/shows/243/edit' })).json()).toEqual({ edit: EDIT, qualityProfiles: [], tags: [] });
+    expect((await post('/api/shows/243/edit', EDIT, 'PUT')).json()).toEqual({ ok: true });
+    expect((await post('/api/shows/243/delete', { deleteFiles: true, addExclusion: false, confirm: 'Ginger' })).json()).toEqual({ ok: true });
+    expect((await s.app.inject({ method: 'GET', url: '/api/shows/243/history' })).json()).toEqual({ events: [] });
+    expect(s.calls.map((c) => c.fn)).toEqual(['renamePreview', 'rename', 'deleteFiles', 'editView', 'edit', 'deleteShow', 'seriesHistory']);
+    expect(s.calls[2]!.args).toEqual([243, { fileIds: [60], confirm: '1.2 GB' }, 'James']);
+  });
+
+  it('bad bodies are 400; without X-Brigarr a delete is 403; nothing reaches the service', async () => {
+    const s = await server(true);
+    for (const [url, body, method] of [
+      ['/api/shows/243/delete-files', { fileIds: [60] }, 'POST'], ['/api/shows/243/delete', { deleteFiles: true }, 'POST'],
+      ['/api/shows/243/edit', { ...EDIT, path: '/x' }, 'PUT'], ['/api/shows/243/rename', { fileIds: [] }, 'POST'],
+    ] as const) {
+      expect((await s.app.inject({ method, url, headers: json, payload: JSON.stringify(body) })).statusCode).toBe(400);
+    }
+    expect((await s.app.inject({ method: 'POST', url: '/api/shows/243/delete', headers: { 'content-type': 'application/json' }, payload: JSON.stringify({ deleteFiles: true, addExclusion: false, confirm: 'x' }) })).statusCode).toBe(403);
+    expect(s.calls).toEqual([]);
+  });
+});
+

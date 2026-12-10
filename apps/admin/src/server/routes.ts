@@ -2,7 +2,7 @@ import { ClientError } from '@brigarr/clients';
 import {
   AlertKind, type DiscordStatus,
   DeleteRequest, DismissRequest, FixId, FixRequest, PersonSettings,
-  ALLOWED_720, AddLinkBody, GrabBody, MonitorBody, MovieMonitorBody, ShowSearchBody, ReleaseTarget, ImportKey, AddTitleBody, ApplyBody, AutoDeleteSetting, HeldDecision, HookRequest, ImportFilesBody, ImportTarget, KeyBody, MAX_NZB_BYTES, RemoveBody, MoveRequest, BRIGARR_FORMATS, BRIGARR_PROFILE_NAME, BRIGARR_PROFILE_SETTINGS, CUTOFF_GROUP, Layout, LibraryQuery, PlanKind, TargetSection,
+  ALLOWED_720, AddLinkBody, GrabBody, MonitorBody, MovieMonitorBody, ShowSearchBody, RenameBody, DeleteFilesBody, DeleteShowBody, ShowEdit, ReleaseTarget, ImportKey, AddTitleBody, ApplyBody, AutoDeleteSetting, HeldDecision, HookRequest, ImportFilesBody, ImportTarget, KeyBody, MAX_NZB_BYTES, RemoveBody, MoveRequest, BRIGARR_FORMATS, BRIGARR_PROFILE_NAME, BRIGARR_PROFILE_SETTINGS, CUTOFF_GROUP, Layout, LibraryQuery, PlanKind, TargetSection,
   type JellyfinUserAudit, type WatchHistoryCount,
   type LockState,
   NewInviteBody, parseBuildInfo, type BuildInfo,
@@ -28,6 +28,7 @@ import type { BatchService } from './batch-service';
 import type { AuthPlugin } from './auth-types';
 import { BadRequestError, NotFoundError, type ClassificationService } from './classification-service';
 import type { ShowService } from './show-service';
+import type { AdminSession } from './auth-types';
 import type { MovieService } from './movie-service';
 import type { Config } from './config';
 import type { Database } from './db';
@@ -331,6 +332,48 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (!who) return reply.code(401).send({ error: 'sign-in required' });
     return { commandId: await deps.shows.refresh(ids[0]!, who) };
   });
+
+  // Show page step 2: the rest of Sonarr's header. The service checks writes, the lock, the backup and the confirmations.
+  app.get('/api/shows/:id/rename', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return { items: await deps.shows.renamePreview(ids[0]!) };
+  });
+
+  app.get('/api/shows/:id/edit', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return deps.shows.editView(ids[0]!);
+  });
+
+  app.get('/api/shows/:id/history', admin, async (req, reply) => {
+    if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+    const ids = showIds(req.params, 'id');
+    if (!ids) return reply.code(400).send({ error: 'invalid request' });
+    return { events: await deps.shows.seriesHistory(ids[0]!) };
+  });
+
+  /** One step 2 change: parse the body, find the admin, hand both to the service. */
+  const showChange = <T>(method: 'POST' | 'PUT', path: string, schema: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, run: (s: ShowService, id: number, body: T, who: AdminSession) => Promise<unknown>) => {
+    app.route({
+      method, url: `/api/shows/:id/${path}`, preHandler: deps.auth.requireAdmin,
+      handler: async (req, reply) => {
+        if (!deps.shows) return reply.code(503).send({ error: 'shows not configured' });
+        const ids = showIds(req.params, 'id');
+        const body = schema.safeParse(req.body);
+        if (!ids || !body.success) return reply.code(400).send({ error: 'invalid request' });
+        const who = deps.auth.currentAdmin(req);
+        if (!who) return reply.code(401).send({ error: 'sign-in required' });
+        return run(deps.shows, ids[0]!, body.data, who);
+      },
+    });
+  };
+  showChange('POST', 'rename', RenameBody, async (s, id, b, who) => ({ commandId: await s.rename(id, b, who) }));
+  showChange('POST', 'delete-files', DeleteFilesBody, async (s, id, b, who) => { await s.deleteFiles(id, b, who); return { ok: true }; });
+  showChange('PUT', 'edit', ShowEdit, async (s, id, b, who) => { await s.edit(id, b, who); return { ok: true }; });
+  showChange('POST', 'delete', DeleteShowBody, async (s, id, b, who) => { await s.deleteShow(id, b, who); return { ok: true }; });
 
   // The movie page: Radarr's movie page inside Brigarr. Ids are Radarr's.
   const MOVIE_GONE = "This movie isn't in Radarr any more.";

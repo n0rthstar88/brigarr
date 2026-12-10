@@ -1035,3 +1035,60 @@ describe('ArrWriter movie page', () => {
     expect(s.calls).toEqual([]);
   });
 });
+
+describe('ArrWriter show page step 2', () => {
+  const series = { id: 243, title: 'Ginger', path: '/d/G', monitored: true, monitorNewItems: 'all', qualityProfileId: 7, seriesType: 'standard', seasonFolder: true, tags: [3], seasons: [] };
+
+  it('renamePreview maps what Sonarr would rename', async () => {
+    const s = setup('sonarr', () => [{ seriesId: 243, seasonNumber: 1, episodeNumbers: [14, 15, 16], episodeFileId: 60, existingPath: 'Season 1/old.mp4', newPath: 'Season 1/New S01E14-E16.mp4' }]);
+    expect(await s.writer.renamePreview(243)).toEqual([{ fileId: 60, season: 1, episodes: [14, 15, 16], existing: 'Season 1/old.mp4', renamed: 'Season 1/New S01E14-E16.mp4' }]);
+    expect(s.calls[0]!.path).toBe('/api/v3/rename?seriesId=243');
+  });
+
+  it('deleteEpisodeFiles sends the bulk delete; more than 500 throws first', async () => {
+    const s = setup('sonarr', () => ({}));
+    await s.writer.deleteEpisodeFiles([60, 61]);
+    expect(s.calls[0]).toMatchObject({ method: 'DELETE', path: '/api/v3/episodefile/bulk', body: { episodeFileIds: [60, 61] } });
+    await expect(s.writer.deleteEpisodeFiles(Array.from({ length: 501 }, (_, i) => i + 1))).rejects.toThrow();
+    expect(s.calls).toHaveLength(1);
+  });
+
+  it('seriesEdit reads the edit fields; editSeries changes only those', async () => {
+    const s = setup('sonarr', (c) => (c.method === 'GET' ? series : {}));
+    expect(await s.writer.seriesEdit(243)).toEqual({ monitored: true, monitorNewItems: 'all', qualityProfileId: 7, seriesType: 'standard', seasonFolder: true, tags: [3] });
+    await s.writer.editSeries(243, { monitored: false, monitorNewItems: 'none', qualityProfileId: 8, seriesType: 'anime', seasonFolder: false, tags: [] });
+    const put = s.calls.find((c) => c.method === 'PUT')!;
+    expect(put.path).toBe('/api/v3/series/243?moveFiles=false');
+    expect(put.body).toEqual({ ...series, monitored: false, monitorNewItems: 'none', qualityProfileId: 8, seriesType: 'anime', seasonFolder: false, tags: [] });
+  });
+
+  it('deleteSeries passes both choices; RenameFiles is a command', async () => {
+    const s = setup('sonarr', (c) => (c.method === 'POST' ? { id: 5 } : {}));
+    await s.writer.deleteSeries(243, true, false);
+    expect(s.calls[0]).toMatchObject({ method: 'DELETE', path: '/api/v3/series/243?deleteFiles=true&addImportListExclusion=false' });
+    expect(await s.writer.startCommand({ name: 'RenameFiles', seriesId: 243, files: [60] })).toBe(5);
+  });
+
+  it('seriesHistory labels each event with its episode, newest first', async () => {
+    const s = setup('sonarr', () => [
+      { date: '2026-12-08T07:00:00Z', eventType: 'grabbed', sourceTitle: 'a', episode: { seasonNumber: 1, episodeNumber: 4 } },
+      { date: '2026-12-09T07:00:00Z', eventType: 'downloadFolderImported', sourceTitle: 'b', episode: { seasonNumber: 12, episodeNumber: 103 } },
+      { date: '2026-12-07T07:00:00Z', eventType: 'seriesFolderImported', sourceTitle: null },
+    ]);
+    expect((await s.writer.seriesHistory(243)).map((e) => [e.kind, e.episode])).toEqual([['imported', 'S12E103'], ['grabbed', 'S01E04'], ['other', null]]);
+    expect(s.calls[0]!.path).toBe('/api/v3/history/series?seriesId=243&includeEpisode=true');
+  });
+
+  it('seriesHistory labels by episodeId when Sonarr sends no episode (real Sonarr v4 does not)', async () => {
+    const s = setup('sonarr', () => [{ date: '2026-12-09T07:00:00Z', eventType: 'downloadFailed', sourceTitle: 'x', episodeId: 18657, data: { message: 'Repair failed' } }]);
+    const labels = new Map([[18657, 'S01E14']]);
+    expect(await s.writer.seriesHistory(243, labels)).toEqual([{ at: '2026-12-09T07:00:00Z', kind: 'failed', sourceTitle: 'x', quality: null, message: 'Repair failed', episode: 'S01E14' }]);
+  });
+
+  it('step 2 calls refuse Radarr', async () => {
+    const r = setup('radarr', () => ({}));
+    await expect(r.writer.deleteSeries(1, false, false)).rejects.toThrow('shows are a Sonarr call');
+    await expect(r.writer.deleteEpisodeFiles([1])).rejects.toThrow('shows are a Sonarr call');
+    expect(r.calls).toEqual([]);
+  });
+});

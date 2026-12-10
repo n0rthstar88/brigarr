@@ -20,3 +20,4 @@ export * from './about';
 export * from './show';
 export * from './movie';
 export * from './progress';
+export * from './show-manage';

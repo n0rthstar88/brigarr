@@ -39,18 +39,8 @@ const STILL_THERE = 'Brigarr checked again after the fix and still finds this pr
 const DELETE_WARNING = "This deletes the files for good. Unless Sonarr's recycle bin is on, a snapshot of the media drive is the only way back.";
 const LABEL = 'Fixing a problem';
 
-/** A size people can type back: whole bytes below 1 KB, else one decimal (1000-based, like the apps show). */
-export function sizeText(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let v = bytes / 1000;
-  let i = 0;
-  while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
-  return `${v.toFixed(1)} ${units[i]}`;
-}
-
-/** "5 B", "5b" and "5  B" all confirm the same size. */
-export const sameSizeText = (a: string, b: string): boolean => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
+export { sameSizeText, sizeText } from '@brigarr/contracts';
+import { sameSizeText, sizeText } from '@brigarr/contracts';
 
 /** title:sonarr:7 → { app, id } */
 function entryOf(p: Pick<ProblemFinding, 'subject' | 'evidence'>): { app: App; id: number } {

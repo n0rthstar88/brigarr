@@ -316,3 +316,5 @@ h3 { font-weight: 700; color: var(--hi); }
 .hm-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
 .hm-facts dt { color: var(--dim); }
 .hm-facts dd { margin: 0; overflow-wrap: anywhere; }
+.hm-filelist { list-style: none; padding: 0; margin: 0 0 10px; }
+.hm-filelist li { padding: 4px 0; }

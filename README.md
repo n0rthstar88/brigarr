@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5b8cff"></a>
-  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-7c6cf6">
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-7c6cf6">
   <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20own%20library-26307a">
   <img alt="Docker Compose" src="https://img.shields.io/badge/runs%20on-Docker%20Compose-1d2459">
 </p>
@@ -26,7 +26,8 @@ app up, and only then makes it.
 **For you (the admin site)**
 - **One library** across Sonarr and Radarr, sorted into Movies, Shows, Anime and Kids sections on every drive.
 - **Show and movie pages** like Sonarr's and Radarr's: every season "20 of 20", each episode's file, what's downloading
-  or held, monitor switches, Refresh & Scan, searches, and Grab anyway for a release the app turned down.
+  or held, monitor switches, Refresh & Scan, searches, Grab anyway for a release the app turned down, and the rest of
+  Sonarr's header: rename, delete episode files, edit, delete a show, history (Sonarr is backed up first).
 - **Requests** from your family: approve, decline, or let trusted people's requests through on their own.
 - **New files checked before they're added**: the wrong language, a broken file or a sample never reaches the library;
   anything odd waits under *Held copies* for your yes.

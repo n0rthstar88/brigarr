@@ -150,3 +150,96 @@ describe('show page', () => {
     expect(f.mock.calls.length).toBeGreaterThan(before);
   });
 });
+
+describe('show page step 2: the rest of the header', () => {
+  const EDIT = { monitored: true, monitorNewItems: 'all', qualityProfileId: 7, seriesType: 'standard', seasonFolder: true, tags: [] };
+
+  it('Manage Episodes: pick files, type the total size, then delete', async () => {
+    const f = mockFetch({ [GET]: () => [200, show()], 'POST /api/shows/243/delete-files': () => [200, { ok: true }] });
+    advanced(<ShowPage showId={243} onNavigate={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Episodes' }));
+    const d = screen.getByRole('dialog', { name: 'Manage Episodes' });
+    fireEvent.click(within(d).getByRole('checkbox', { name: /S01E14–E16/ }));
+    fireEvent.click(within(d).getByRole('checkbox', { name: /S01E13/ }));
+    const del = within(d).getByRole('button', { name: 'Delete 2 files' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    fireEvent.change(within(d).getByLabelText(/Type 800\.0 MB to confirm/), { target: { value: '800.0 mb' } });
+    expect(del.disabled).toBe(false);
+    fireEvent.click(del);
+    await waitFor(() => expect(posts(f, '/api/shows/243/delete-files')).toHaveLength(1));
+    expect(body(f, '/api/shows/243/delete-files')).toEqual({ fileIds: [51, 60], confirm: '800.0 mb' });
+  });
+
+  it('Delete: type the title, choose about the files, then back to the Library', async () => {
+    const f = mockFetch({ [GET]: () => [200, show()], 'POST /api/shows/243/delete': () => [200, { ok: true }] });
+    const nav = vi.fn();
+    advanced(<ShowPage showId={243} onNavigate={nav} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    const d = screen.getByRole('dialog', { name: 'Delete As Told By Ginger' });
+    fireEvent.click(within(d).getByRole('checkbox', { name: /Delete the files too/ }));
+    const go = within(d).getByRole('button', { name: 'Delete the show' }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    fireEvent.change(within(d).getByLabelText(/Type the show's title/), { target: { value: 'as told by ginger' } });
+    fireEvent.click(go);
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('library'));
+    expect(body(f, '/api/shows/243/delete')).toEqual({ deleteFiles: true, addExclusion: false, confirm: 'as told by ginger' });
+  });
+
+  it("Edit: loads Sonarr's values and saves the change", async () => {
+    const f = mockFetch({
+      [GET]: () => [200, show()],
+      'GET /api/shows/243/edit': () => [200, { edit: EDIT, qualityProfiles: [{ id: 7, name: 'HD-1080p' }, { id: 8, name: 'SD' }], tags: [{ id: 3, label: 'kids' }] }],
+      'PUT /api/shows/243/edit': () => [200, { ok: true }],
+      'GET /api/layout': () => [200, { drives: ['data'], defaultDrive: 'data' }],
+    });
+    advanced(<ShowPage showId={243} onNavigate={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const d = await screen.findByRole('dialog', { name: 'Edit As Told By Ginger' });
+    fireEvent.change(await within(d).findByLabelText('Quality profile'), { target: { value: '8' } });
+    fireEvent.click(within(d).getByRole('checkbox', { name: 'kids' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(f.mock.calls.some(([u, i]) => u === '/api/shows/243/edit' && i?.method === 'PUT')).toBe(true));
+    const put = f.mock.calls.find(([u, i]) => u === '/api/shows/243/edit' && i?.method === 'PUT')!;
+    expect(JSON.parse((put[1] as RequestInit).body as string)).toEqual({ ...EDIT, qualityProfileId: 8, tags: [3] });
+    expect(within(d).getByRole('button', { name: 'Move…' })).toBeTruthy();
+  });
+
+  it('Preview Rename lists old → new and renames the picked files', async () => {
+    const f = mockFetch({
+      [GET]: () => [200, show()],
+      'GET /api/shows/243/rename': () => [200, { items: [{ fileId: 60, season: 1, episodes: [14, 15, 16], existing: 'Season 1/old.mp4', renamed: 'Season 1/New S01E14-E16.mp4' }] }],
+      'POST /api/shows/243/rename': () => [200, { commandId: 79 }],
+      'GET /api/shows/243/commands/79': () => [200, { id: 79, state: 'done', message: null }],
+    });
+    advanced(<ShowPage showId={243} onNavigate={() => {}} commandPollMs={20} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview Rename' }));
+    const d = screen.getByRole('dialog', { name: 'Preview Rename' });
+    expect(await within(d).findByText('Season 1/New S01E14-E16.mp4')).toBeTruthy();
+    fireEvent.click(within(d).getByRole('button', { name: 'Rename 1 file' }));
+    await waitFor(() => expect(posts(f, '/api/shows/243/rename')).toHaveLength(1));
+    expect(body(f, '/api/shows/243/rename')).toEqual({ fileIds: [60] });
+    expect(await within(d).findByText('Rename finished')).toBeTruthy();
+  });
+
+  it('History lists the whole show with episodes', async () => {
+    mockFetch({
+      [GET]: () => [200, show()],
+      'GET /api/shows/243/history': () => [200, { events: [{ at: '2026-12-09T07:00:00Z', kind: 'failed', sourceTitle: 'x', quality: null, message: 'Repair failed', episode: 'S01E14' }] }],
+    });
+    advanced(<ShowPage showId={243} onNavigate={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'History' }));
+    const d = screen.getByRole('dialog', { name: 'History' });
+    expect(await within(d).findByText('S01E14')).toBeTruthy();
+    expect(within(d).getByText('Repair failed')).toBeTruthy();
+  });
+
+  it('writes off: the changing buttons are disabled, History still works', async () => {
+    mockFetch({ [GET]: () => [200, show({ writes: false })] });
+    advanced(<ShowPage showId={243} onNavigate={() => {}} />);
+    await screen.findByRole('heading', { name: 'As Told By Ginger (2000)' });
+    for (const name of ['Preview Rename', 'Manage Episodes', 'Edit', 'Delete']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole('button', { name: 'History' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});

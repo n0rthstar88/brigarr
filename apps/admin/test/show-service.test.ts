@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ClientError, type EpisodeRow, type QueueItem, type SeriesFacts } from '@brigarr/clients';
 import { WRITES_OFF, type EpisodeFileView, type SeasonView } from '@brigarr/contracts';
-import { ConflictError } from '../src/server/apply-service';
+import { ConflictError, createLock } from '../src/server/apply-service';
 import type { AdminSession } from '../src/server/auth-types';
 import { BadRequestError, NotFoundError } from '../src/server/classification-service';
 import { openDb } from '../src/server/db';
@@ -43,7 +43,7 @@ const queueItem = (over: Partial<QueueItem>): QueueItem => ({
   id: 1, downloadId: 'DL1', title: 't', titleId: 243, episodeIds: [], state: 'downloading', status: 'ok', messages: [], outputPath: null, ...over,
 });
 
-function setup(o: { writes?: WritesOn; series?: SeriesFacts | null; queue?: QueueItem[]; seriesThrows?: boolean } = {}) {
+function setup(o: { writes?: WritesOn; series?: SeriesFacts | null; queue?: QueueItem[]; seriesThrows?: boolean; backupFails?: boolean } = {}) {
   const db = openDb(':memory:');
   db.prepare('INSERT INTO library_items (key, source, json) VALUES (?, ?, ?)').run('sonarr:243', 'sonarr', JSON.stringify({ title: 'As Told By Ginger', posterUrl: '/api/poster/sonarr:243' }));
   const sonarr = {
@@ -60,11 +60,21 @@ function setup(o: { writes?: WritesOn; series?: SeriesFacts | null; queue?: Queu
     setEpisodesMonitored: vi.fn(async () => {}),
     startCommand: vi.fn(async (_b: unknown) => 77),
     queue: vi.fn(async () => o.queue ?? []),
-    qualityProfiles: vi.fn(async () => [{ id: 7, name: 'HD-1080p' }] as never),
+    qualityProfiles: vi.fn(async () => [{ id: 7, name: 'HD-1080p' }, { id: 8, name: 'SD' }] as never),
+    renamePreview: vi.fn(async () => [{ fileId: 60, season: 2, episodes: [1, 2], existing: 'Season 2/old.mkv', renamed: 'Season 2/New.mkv' }]),
+    deleteEpisodeFiles: vi.fn(async (_ids: number[]) => {}),
+    seriesEdit: vi.fn(async () => ({ monitored: true, monitorNewItems: 'all' as const, qualityProfileId: 7, seriesType: 'standard' as const, seasonFolder: true, tags: [] })),
+    editSeries: vi.fn(async () => {}),
+    deleteSeries: vi.fn(async () => {}),
+    seriesHistory: vi.fn(async (_id: number, _labels?: Map<number, string>) => []),
+    tags: vi.fn(async () => [{ id: 3, label: 'brigarr-subbed' }]),
+    backup: vi.fn(async () => { if (o.backupFails) throw new ClientError('sonarr', 'backup failed'); return { name: 'sonarr_backup_1.zip' }; }),
   };
-  const shows = createShowService({ sonarr, db, writesOn: () => o.writes ?? ALL_WRITES_ON, now: () => NOW });
+  const lock = createLock();
+  const onDeleted = vi.fn();
+  const shows = createShowService({ sonarr, db, lock, onDeleted, writesOn: () => o.writes ?? ALL_WRITES_ON, now: () => NOW });
   const log = () => db.prepare('SELECT action, target, after_json FROM change_log ORDER BY id').all() as { action: string; target: string; after_json: string }[];
-  return { db, sonarr, shows, log };
+  return { db, sonarr, shows, log, lock, onDeleted };
 }
 
 describe('show service get', () => {
@@ -180,3 +190,86 @@ describe('show service writes', () => {
     expect(await setup().shows.command(243, 77)).toEqual({ id: 77, state: 'done', message: 'Completed' });
   });
 });
+
+describe('show service step 2', () => {
+  // Files 50 (S00), 51, 52, 60 (two episodes); each file() is 1 byte, so any pick totals "1 B"…"4 B".
+  it('delete files: typed size, backup first, then delete and log before/after', async () => {
+    const s = setup();
+    await s.shows.deleteFiles(243, { fileIds: [51, 60], confirm: ' 2 b ' }, JAMES);
+    expect(s.sonarr.backup.mock.invocationCallOrder[0]!).toBeLessThan(s.sonarr.deleteEpisodeFiles.mock.invocationCallOrder[0]!);
+    expect(s.sonarr.deleteEpisodeFiles).toHaveBeenCalledWith([51, 60]);
+    const row = s.log().at(-1)!;
+    expect(row).toMatchObject({ action: 'show.delete-files', target: 'sonarr:243' });
+    expect(JSON.parse(row.after_json)).toMatchObject({ deleted: [51, 60], backup: 'sonarr_backup_1.zip' });
+    expect(s.lock.holder()).toBeNull();
+  });
+
+  it('delete files refuses a wrong size, files not of this show, writes off, a held lock and a failed backup — nothing deleted', async () => {
+    const wrong = setup();
+    await expect(wrong.shows.deleteFiles(243, { fileIds: [51], confirm: '2 B' }, JAMES)).rejects.toThrow('Type 1 B to confirm.');
+    await expect(wrong.shows.deleteFiles(243, { fileIds: [51, 999], confirm: '2 B' }, JAMES)).rejects.toThrow('Those files are not part of this show any more.');
+    expect(wrong.sonarr.backup).not.toHaveBeenCalled();
+    const off = setup({ writes: ALL_WRITES_OFF });
+    await expect(off.shows.deleteFiles(243, { fileIds: [51], confirm: '1 B' }, JAMES)).rejects.toThrow(WRITES_OFF);
+    const busy = setup();
+    const release = busy.lock.tryAcquire({ kind: 'move', planKind: null, label: 'Moving titles' })!;
+    const err = await busy.shows.deleteFiles(243, { fileIds: [51], confirm: '1 B' }, JAMES).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ConflictError);
+    expect((err as ConflictError).running).toMatchObject({ label: 'Moving titles' });
+    release();
+    const nobackup = setup({ backupFails: true });
+    await expect(nobackup.shows.deleteFiles(243, { fileIds: [51], confirm: '1 B' }, JAMES)).rejects.toThrow('Sonarr backup failed, so nothing was changed.');
+    for (const x of [wrong, off, busy, nobackup]) expect(x.sonarr.deleteEpisodeFiles).not.toHaveBeenCalled();
+    expect(nobackup.lock.holder()).toBeNull();
+  });
+
+  it('rename: only files Sonarr still lists, backup then RenameFiles, logged', async () => {
+    const s = setup();
+    expect(await s.shows.renamePreview(243)).toHaveLength(1);
+    expect(await s.shows.rename(243, { fileIds: [60] }, JAMES)).toBe(77);
+    expect(s.sonarr.startCommand).toHaveBeenCalledWith({ name: 'RenameFiles', seriesId: 243, files: [60] });
+    expect(s.sonarr.backup).toHaveBeenCalled();
+    expect(s.log().at(-1)).toMatchObject({ action: 'show.rename' });
+    await expect(s.shows.rename(243, { fileIds: [51] }, JAMES)).rejects.toThrow('Those files no longer need renaming. Look at the preview again.');
+  });
+
+  it('edit: checks the profile and tags, backs up, logs before and after', async () => {
+    const s = setup();
+    const view = await s.shows.editView(243);
+    expect(view.qualityProfiles.map((p) => p.id)).toEqual([7, 8]);
+    expect(view.tags).toEqual([{ id: 3, label: 'brigarr-subbed' }]);
+    const edit = { monitored: true, monitorNewItems: 'none' as const, qualityProfileId: 8, seriesType: 'anime' as const, seasonFolder: true, tags: [3] };
+    await s.shows.edit(243, edit, JAMES);
+    expect(s.sonarr.editSeries).toHaveBeenCalledWith(243, edit);
+    const row = s.db.prepare("SELECT before_json, after_json FROM change_log WHERE action = 'show.edit'").get() as { before_json: string; after_json: string };
+    expect(JSON.parse(row.before_json)).toMatchObject({ qualityProfileId: 7 });
+    expect(JSON.parse(row.after_json)).toMatchObject({ qualityProfileId: 8, backup: 'sonarr_backup_1.zip' });
+    await expect(s.shows.edit(243, { ...edit, qualityProfileId: 99 }, JAMES)).rejects.toThrow("That quality profile isn't in Sonarr.");
+    await expect(s.shows.edit(243, { ...edit, tags: [42] }, JAMES)).rejects.toThrow("That tag isn't in Sonarr.");
+  });
+
+  it('delete show: typed title, backup, delete, then the library is told', async () => {
+    const s = setup();
+    await expect(s.shows.deleteShow(243, { deleteFiles: true, addExclusion: false, confirm: 'Ginger' }, JAMES)).rejects.toThrow("Type the show's title to confirm.");
+    expect(s.sonarr.deleteSeries).not.toHaveBeenCalled();
+    await s.shows.deleteShow(243, { deleteFiles: true, addExclusion: false, confirm: '  as told by ginger ' }, JAMES);
+    expect(s.sonarr.deleteSeries).toHaveBeenCalledWith(243, true, false);
+    expect(s.onDeleted).toHaveBeenCalledWith(243);
+    const row = s.log().at(-1)!;
+    expect(row.action).toBe('show.delete');
+    await expect(setup({ series: null }).shows.deleteShow(243, { deleteFiles: false, addExclusion: false, confirm: 'x' }, JAMES)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('series history passes through; a Sonarr failure on delete is logged and plain', async () => {
+    const s = setup();
+    expect(await s.shows.seriesHistory(243)).toEqual([]);
+    const labels = s.sonarr.seriesHistory.mock.calls[0]![1] as Map<number, string>;
+    expect(labels.get(13)).toBe('S01E03');
+    expect(labels.get(100)).toBe('S00E01');
+    s.sonarr.deleteEpisodeFiles.mockRejectedValueOnce(new ClientError('sonarr', 'HTTP 500', 500));
+    await expect(s.shows.deleteFiles(243, { fileIds: [51], confirm: '1 B' }, JAMES)).rejects.toThrow('Sonarr did not take it. Try again.');
+    expect(JSON.parse(s.log().at(-1)!.after_json)).toMatchObject({ failed: expect.any(String) });
+    expect(s.lock.holder()).toBeNull();
+  });
+});
+

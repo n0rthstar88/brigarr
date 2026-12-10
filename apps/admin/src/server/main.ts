@@ -194,7 +194,11 @@ async function main() {
     : createReleaseService({ arr: { sonarr: writers.sonarr as ArrWriter, radarr: writers.radarr as ArrWriter }, lock, writesOn: () => writesFor('downloads'), db });
 
   // The show page (Sonarr's series page inside Brigarr): not in dev-fake mode.
-  const shows = fake ? undefined : createShowService({ sonarr: writers.sonarr as ArrWriter, db, writesOn: () => writesFor('downloads') });
+  const shows = fake ? undefined : createShowService({
+    sonarr: writers.sonarr as ArrWriter, db, lock, writesOn: () => writesFor('downloads'),
+    // A deleted show leaves the Library at once (best effort; the next refresh does it anyway).
+    onDeleted: () => { void library.refresh().catch(() => undefined); },
+  });
   const movies = fake ? undefined : createMovieService({ radarr: writers.radarr as ArrWriter, db, writesOn: () => writesFor('downloads') });
 
   // Phase 5: the problems check (reads everything, writes only through fixes). Not in dev-fake mode.
